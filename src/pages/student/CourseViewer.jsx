@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import axios from "../../api/axios";
 import { useAuth } from "../../context/AuthContext";
@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-hot-toast";
 import LessonTutor from "../../components/LessonTutor";
+import ProtectedVideoPlayer from "../../components/ProtectedVideoPlayer";
 
 function CourseViewer() {
   const { id } = useParams();
@@ -36,26 +37,19 @@ function CourseViewer() {
     (m.lessons || []).some(l => l._id === currentLesson?._id)
   );
   const { user } = useAuth();
+  const myId = String(user?._id || '');
 
-  // --- CORRECCIÓN CRÍTICA DE YOUTUBE ---
-  const getEmbedUrl = (url) => {
-    if (!url) return "";
-    if (url.includes("embed")) return url;
+  // Clase siguiente en el orden del temario (para "Siguiente clase" al terminar).
+  const todasLasClases = (course?.modules || []).flatMap(m => m.lessons || []);
+  const indiceActual = todasLasClases.findIndex(l => l._id === currentLesson?._id);
+  const siguienteClase = indiceActual >= 0 ? todasLasClases[indiceActual + 1] || null : null;
 
-    let videoId = "";
-    if (url.includes("youtu.be")) {
-        const parts = url.split("/");
-        videoId = parts[parts.length - 1].split("?")[0]; 
-    } 
-    else if (url.includes("v=")) {
-        videoId = url.split("v=")[1].split("&")[0].split("?")[0];
-    }
-
-    if (videoId) {
-        return `https://www.youtube.com/embed/${videoId}?modestbranding=1&rel=0`;
-    }
-    return url;
-  };
+  const fetchProgress = useCallback(async () => {
+    try {
+      const { data } = await axios.get(`/courses/${id}/progress`);
+      setProgress(data);
+    } catch { /* el progreso es secundario: si falla, la clase se ve igual */ }
+  }, [id]);
 
   useEffect(() => {
     const fetchCourse = async () => {
@@ -65,12 +59,15 @@ function CourseViewer() {
         if (res.data.modules?.[0]?.lessons?.[0]) {
             setCurrentLesson(res.data.modules[0].lessons[0]);
         }
-        // Set de lecciones completadas por el usuario actual
-        const myId = String(user?._id || '');
+        // Lecciones completadas por la usuaria actual. A una alumna el
+        // servidor le manda `completed` (solo lo suyo); a la admin le sigue
+        // llegando `completedBy` completo.
         const done = new Set();
         for (const m of res.data.modules || []) {
             for (const l of m.lessons || []) {
-                if ((l.completedBy || []).some(uid => String(uid) === myId)) done.add(l._id);
+                const hecha = l.completed === true ||
+                  (l.completedBy || []).some(uid => String(uid) === myId);
+                if (hecha) done.add(l._id);
             }
         }
         setCompletedIds(done);
@@ -83,14 +80,7 @@ function CourseViewer() {
     };
     fetchCourse();
     fetchProgress();
-  }, [id]);
-
-  const fetchProgress = async () => {
-    try {
-      const { data } = await axios.get(`/courses/${id}/progress`);
-      setProgress(data);
-    } catch { /* el progreso es secundario: si falla, la clase se ve igual */ }
-  };
+  }, [id, myId, navigate, fetchProgress]);
 
   const toggleLessonComplete = async (lesson) => {
     if (marking) return;
@@ -139,16 +129,16 @@ function CourseViewer() {
             {currentLesson ? (
                 <div className="flex flex-col min-h-full">
                     
-                    {/* Reproductor (16:9) */}
+                    {/* Reproductor (16:9). Propio, sin los botones de YouTube
+                        para copiar o compartir el enlace. */}
                     <div className="w-full bg-black relative shadow-2xl" style={{ aspectRatio: '16/9' }}>
-                        <iframe 
-                            src={getEmbedUrl(currentLesson.videoUrl)} 
+                        <ProtectedVideoPlayer
+                            url={currentLesson.videoUrl}
                             title={currentLesson.title}
-                            className="absolute inset-0 w-full h-full"
-                            frameBorder="0" 
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                            allowFullScreen
-                        ></iframe>
+                            lessonKey={currentLesson._id}
+                            onNext={siguienteClase ? () => setCurrentLesson(siguienteClase) : undefined}
+                            nextTitle={siguienteClase?.title}
+                        />
                     </div>
 
                     {/* Información y Recursos */}

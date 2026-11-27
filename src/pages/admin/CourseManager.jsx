@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import axios from "../../api/axios";
 import { toast } from "react-hot-toast";
+import { describeVideoUrl } from "../../utils/youtube";
 // Importamos iconos modernos
 import { 
     ArrowLeft, 
@@ -23,6 +24,23 @@ import {
     ChevronDown,
     FolderInput
 } from "lucide-react";
+
+// Aviso (no bloquea el guardado) cuando el enlace de una clase no se va a ver
+// en el reproductor protegido de las alumnas.
+function avisarSiElEnlaceNoSeProtege(url) {
+  const { tipo } = describeVideoUrl(url);
+  if (tipo === "youtube-desconocido") {
+    toast.error(
+      "Ojo: ese enlace de YouTube no es de un video ni de una lista. Tus alumnas verán un aviso de error. Copia el enlace desde «Compartir» en el video.",
+      { duration: 8000 }
+    );
+  } else if (tipo === "otro") {
+    toast(
+      "Este enlace no es de YouTube: se verá con el reproductor de su plataforma, con sus propios botones de compartir (solo lleva la marca de agua).",
+      { duration: 8000 }
+    );
+  }
+}
 
 function CourseManager() {
   const { id } = useParams();
@@ -150,6 +168,7 @@ function CourseManager() {
       setCourse(res.data);
       setEditandoClase(null);
       toast.success("Clase actualizada");
+      avisarSiElEnlaceNoSeProtege(claseForm.videoUrl);
     } catch (err) {
       toast.error(err.response?.data?.message || "No se pudo actualizar la clase");
     }
@@ -272,6 +291,7 @@ function CourseManager() {
         setShowLessonForm(null);
         setLessonData({ title: "", videoUrl: "", description: "" });
         toast.success("Clase agregada");
+        avisarSiElEnlaceNoSeProtege(lessonData.videoUrl);
     } catch (err) {
         toast.error(err.response?.data?.message || "Error al agregar clase");
     }

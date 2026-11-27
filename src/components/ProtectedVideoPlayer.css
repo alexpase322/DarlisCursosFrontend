@@ -1,0 +1,156 @@
+/* Reproductor protegido de las clases (ver ProtectedVideoPlayer.jsx). */
+
+.pvp-raiz {
+  /* Contexto de apilamiento propio: las capas internas (marca, controles)
+     no deben quedar por encima del menú lateral ni de otros paneles. */
+  isolation: isolate;
+  container-type: size;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pvp-raiz:fullscreen { background: #000; }
+.pvp-raiz:-webkit-full-screen { background: #000; width: 100%; height: 100%; }
+
+/* Pantalla completa simulada (iPhone no deja poner en pantalla completa
+   un elemento que no sea <video>). */
+.pvp-simulada {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: 100dvh !important;
+  z-index: 2147483000 !important;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* Caja 16:9 centrada dentro del reproductor: en la página coincide con el
+   reproductor; en pantalla completa queda centrada con franjas negras. */
+.pvp-escenario {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+@supports (width: 1cqw) {
+  .pvp-escenario {
+    width: min(100cqw, 100cqh * 16 / 9);
+    height: min(100cqh, 100cqw * 9 / 16);
+  }
+}
+
+/* El iframe de YouTube es más alto que la caja: el video queda justo en la
+   caja y lo que YouTube pinta arriba (título, "Compartir", "Ver más tarde")
+   y abajo (logo, "Ver en YouTube") cae fuera y no se ve. */
+.pvp-recorte {
+  --pvp-sobra: max(96px, 30%);
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-1 * var(--pvp-sobra));
+  bottom: calc(-1 * var(--pvp-sobra));
+  pointer-events: none;
+}
+/* Con subtítulos: YouTube los dibuja en el borde de abajo de su iframe, que
+   con el recorte queda fuera de la vista. El recorte se quita (arriba y abajo
+   a la vez, así el video no se mueve) solo cuando el video lleva unos
+   segundos reproduciendo y YouTube ya escondió su título, "Copiar enlace" y
+   su logo (ver ESPERA_SUBTITULOS_MS en el .jsx). */
+.pvp-recorte--abierto {
+  --pvp-sobra: 0px;
+}
+.pvp-recorte iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+
+.pvp-capa-marca {
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pvp-marca {
+  position: absolute;
+  left: calc(var(--x) * 1%);
+  top: calc(var(--y) * 1%);
+  transform: translate(calc(var(--x) * -1%), calc(var(--y) * -1%));
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-size: clamp(12px, 2.1cqw, 22px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #fff;
+  opacity: 0.25;
+  /* Contorno oscuro: se lee igual sobre fondo claro que oscuro. */
+  text-shadow:
+    1px 1px 0 rgba(0, 0, 0, 0.85), -1px -1px 0 rgba(0, 0, 0, 0.85),
+    1px -1px 0 rgba(0, 0, 0, 0.85), -1px 1px 0 rgba(0, 0, 0, 0.85);
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Barra de progreso y volumen */
+.pvp-rango {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.pvp-rango:focus { outline: none; }
+.pvp-rango::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--pvp-pista, rgba(255, 255, 255, 0.3));
+}
+.pvp-rango::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--pvp-pista, rgba(255, 255, 255, 0.3));
+}
+.pvp-rango::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #FDE5E5;
+  border: 2px solid #905361;
+}
+.pvp-rango::-moz-range-thumb {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #FDE5E5;
+  border: 2px solid #905361;
+}
+.pvp-rango:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(253, 229, 229, 0.55); }
+.pvp-rango:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 4px rgba(253, 229, 229, 0.55); }
+
+/* Reproductor bajito (celular en vertical): sin la etiqueta "En pausa",
+   que si no queda debajo de la barra de controles. */
+@container (max-height: 260px) {
+  .pvp-etiqueta-pausa { display: none; }
+}
+
+.pvp-degradado {
+  background: linear-gradient(to top, rgba(10, 22, 34, 0.92), rgba(10, 22, 34, 0.55) 60%, rgba(10, 22, 34, 0));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pvp-raiz * { transition: none !important; animation-duration: 0.01ms !important; }
+}
