@@ -59,7 +59,7 @@ const TEMAS = [
             },
             {
                 q: "¿Cuánto gano por cada plan?",
-                a: "Del plan mensual, el 40% cada mes que la alumna siga activa ($20 USD). Del pago único, el 80% ($237.60 USD sobre $297). La del mensual se repite mes a mes mientras ella continúe."
+                a: "Del plan mensual, el 40% cada mes que la alumna siga activa ($20 USD). Del pago único, el 80% ($365.60 USD sobre $457). La del mensual se repite mes a mes mientras ella continúe."
             },
             {
                 q: "Una comisión pasó a anulada",

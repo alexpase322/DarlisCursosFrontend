@@ -84,7 +84,7 @@ function Terminos() {
                 <p>Hoy existen dos formas de acceder, ambas en dólares estadounidenses (USD):</p>
                 <Lista>
                     <Item><strong>Plan mensual — $50 USD al mes.</strong> Se cobra cada mes hasta que lo canceles.</Item>
-                    <Item><strong>Pago único — $297 USD.</strong> Un solo cobro que da acceso permanente y te activa como afiliada desde el primer día.</Item>
+                    <Item><strong>Pago único — $457 USD.</strong> Un solo cobro que da acceso permanente y te activa como afiliada desde el primer día.</Item>
                 </Lista>
                 <p>
                     Los pagos se procesan a través de <strong>Stripe</strong>. Nosotros no vemos ni
@@ -109,7 +109,7 @@ function Terminos() {
                     cancelación evita los cobros futuros.
                 </Aviso>
                 <p>
-                    El pago único de $297 USD <strong>no se renueva</strong>: es un cobro de una sola vez.
+                    El pago único de $457 USD <strong>no se renueva</strong>: es un cobro de una sola vez.
                 </p>
             </Seccion>
 
@@ -156,7 +156,7 @@ function Terminos() {
                     reciben un enlace propio para recomendar el programa y ganar comisión.
                 </p>
                 <Lista>
-                    <Item><strong>Cuánto se gana:</strong> 40% recurrente del plan mensual ($20 USD por cada mes que la referida siga activa) y 80% del pago único ($237.60 USD sobre $297).</Item>
+                    <Item><strong>Cuánto se gana:</strong> 40% recurrente del plan mensual ($20 USD por cada mes que la referida siga activa) y 80% del pago único ($365.60 USD sobre $457).</Item>
                     <Item><strong>Cómo se atribuye:</strong> por el enlace de referida, con una ventana de atribución de 60 días desde el primer clic.</Item>
                     <Item><strong>Cuándo se paga:</strong> una comisión pasa a estar disponible cuando el pago que la originó se ha completado y ha superado el plazo de disputa.</Item>
                     <Item><strong>Cuándo se pierde:</strong> si la venta se anula, se revierte o termina en contracargo, la comisión correspondiente se cancela. Si ya se pagó, puede descontarse de comisiones futuras.</Item>

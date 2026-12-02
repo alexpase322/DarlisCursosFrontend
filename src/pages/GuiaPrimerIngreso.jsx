@@ -48,7 +48,7 @@ const GuiaPrimerIngreso = () => {
       id: "03",
       title: "Transforma tu Saber",
       subtitle: "Soluciones, no cosas",
-      desc: "Si promueves un producto de $297, con solo 4 ventas al mes ya logras tus primeros $1000. Esa es la magia del marketing digital.",
+      desc: "Si promueves un producto de $457, con solo 3 ventas al mes ya logras tus primeros $1000. Esa es la magia del marketing digital.",
       icon: <DollarSign className="text-green-500" />
     },
     {

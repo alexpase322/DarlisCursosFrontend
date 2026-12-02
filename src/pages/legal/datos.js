@@ -9,5 +9,5 @@ export const DATOS = {
     direccion: "[DIRECCIÓN POSTAL COMPLETA]",
     email: "soporte@arquitectadetupropioexito.com",
     sitio: "arquitectadetupropioexito.com",
-    actualizado: "1 de octubre de 2026"
+    actualizado: "2 de diciembre de 2026"
 };

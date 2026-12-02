@@ -126,9 +126,18 @@ const HomePage = () => {
   // Prioridad: config del servidor (runtime) → variable de build → valor fijo.
   const PLAN_IDS = {
     MONTHLY: priceConfig.monthly || "price_1SnZK0DP5qCZDXVtTwJzTKDX",
-    // Pago único $297 (acceso de por vida + activación como Partner).
+    // Pago único $457 (acceso de por vida + activación como Partner).
+    // POR AHORA no se usa: el pago único se vende en Beacons (ver BEACONS_LIFETIME_URL).
+    // Para volver a Stripe, el botón del pago único debe llamar handleSubscribe(PLAN_IDS.LIFETIME).
     LIFETIME: priceConfig.lifetime || import.meta.env.VITE_STRIPE_PRICE_LIFETIME || ""
   };
+
+  // El plan mensual ($50, cobrado por Stripe) está OCULTO por ahora: la página solo ofrece
+  // el pago único. Poner en true para volver a mostrar su tarjeta y su comisión.
+  const MOSTRAR_PLAN_MENSUAL = false;
+
+  // Pago único: el botón lleva a la página del producto en Beacons, que es quien cobra.
+  const BEACONS_LIFETIME_URL = "https://shop.beacons.ai/darlisfrancofv/c19fded1-f8ee-4684-891a-4b889a942b19";
 
   const handleSubscribe = async (priceId) => {
     if (!priceId) {
@@ -755,9 +764,12 @@ const HomePage = () => {
         <div className="max-w-6xl mx-auto px-6">
             <div className="text-center mb-20">
                 <h2 className="text-4xl md:text-[3.2rem] font-bold text-marino mb-4 leading-[1.08]">Invierte en tu futuro</h2>
-                <p className="text-marino/60 text-lg">Elige el plan que mejor se adapte a tu ritmo.</p>
+                <p className="text-marino/60 text-lg">
+                    {MOSTRAR_PLAN_MENSUAL ? "Elige el plan que mejor se adapte a tu ritmo." : "Un solo pago y el acceso es tuyo para siempre."}
+                </p>
             </div>
 
+            {MOSTRAR_PLAN_MENSUAL && (<>
             <div className="max-w-md mx-auto">
                 {/* PLAN MENSUAL */}
                 <motion.div
@@ -795,6 +807,7 @@ const HomePage = () => {
                 <span className="text-xs uppercase tracking-widest text-gray-400 font-bold">o</span>
                 <div className="flex-1 h-px bg-gray-300" />
             </div>
+            </>)}
 
             {/* --- PLAN DE PAGO ÚNICO: ACCESO DE POR VIDA + PARTNER --- */}
             <motion.div
@@ -826,7 +839,7 @@ const HomePage = () => {
                                     "Acceso permanente a todos los cursos, presentes y futuros",
                                     "Activación inmediata como Partner (afiliada)",
                                     "Tu link de afiliada personal desde el primer día",
-                                    "Ganas $237.60 USD por cada persona que traigas con este plan",
+                                    "Ganas $365.60 USD por cada persona que traigas con este plan",
                                     "Comunidad privada y mentorías incluidas de por vida"
                                 ].map((f, i) => (
                                     <li key={i} className="flex gap-3 text-sm md:text-base text-white/90">
@@ -840,18 +853,17 @@ const HomePage = () => {
                         <div className="w-full lg:w-auto lg:min-w-[300px] bg-white/10 backdrop-blur border border-white/20 rounded-3xl p-8 text-center">
                             <p className="text-xs uppercase tracking-widest text-white/60 font-bold mb-2">Inversión única</p>
                             <div className="mb-1">
-                                <span className="font-display tabular text-[4rem] font-bold leading-none">$297</span>
+                                <span className="font-display tabular text-[4rem] font-bold leading-none">$457</span>
                                 <span className="text-white/60 text-lg"> USD</span>
                             </div>
                             <p className="text-sm text-white/70 mb-6">Una sola vez. Nunca más.</p>
 
-                            <button
-                                onClick={() => handleSubscribe(PLAN_IDS.LIFETIME)}
-                                disabled={loading}
-                                className="brillo-hover w-full py-4 rounded-2xl font-bold bg-gradient-to-r from-[#E3C25A] to-[#C9A227] text-marino hover:from-[#EBCE6E] hover:to-[#D6B13A] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] shadow-alta transition-all duration-300 text-lg disabled:opacity-70"
+                            <a
+                                href={BEACONS_LIFETIME_URL}
+                                className="brillo-hover block w-full py-4 rounded-2xl font-bold bg-gradient-to-r from-[#E3C25A] to-[#C9A227] text-marino hover:from-[#EBCE6E] hover:to-[#D6B13A] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] shadow-alta transition-all duration-300 text-lg"
                             >
-                                {loading ? <Loader2 className="animate-spin mx-auto" /> : "Quiero mi acceso de por vida"}
-                            </button>
+                                Quiero mi acceso de por vida
+                            </a>
                             <p className="text-[11.5px] text-white/55 text-center mt-3 leading-snug">
                                 Pago único, sin renovación. Acceso inmediato, por eso la{" "}
                                 <Link to="/terminos" className="underline underline-offset-2 hover:text-white">compra no es reembolsable</Link>.
@@ -882,10 +894,10 @@ const HomePage = () => {
           </div>
 
           {/* Tarifas de comisión */}
-          <div className="grid md:grid-cols-2 gap-6 mb-16 max-w-3xl mx-auto">
+          <div className={MOSTRAR_PLAN_MENSUAL ? "grid md:grid-cols-2 gap-6 mb-16 max-w-3xl mx-auto" : "grid gap-6 mb-16 max-w-sm mx-auto"}>
             {[
-              { plan: "Mensual", price: "$50", pct: "40%", win: "$20 cada mes" },
-              { plan: "Pago único", price: "$297", pct: "80%", win: "$237.60 por venta" }
+              ...(MOSTRAR_PLAN_MENSUAL ? [{ plan: "Mensual", price: "$50", pct: "40%", win: "$20 cada mes" }] : []),
+              { plan: "Pago único", price: "$457", pct: "80%", win: "$365.60 por venta" }
             ].map((c, i) => (
               <motion.div
                 key={i}
