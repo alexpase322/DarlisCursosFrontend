@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import analiticas from "../assets/Analiticas.jpeg"
 import perfilTiktok from "../assets/perfiltiktok.jpeg"
-import darlisFoto from "../assets/DarlisFoto.png"
+import darlisFoto from "../assets/landing/darlis-guia-1100.webp"
 import Seo from "../components/Seo";
 import { seoConfigs } from "../seo";
 // --- CONFIGURACIÓN DE LINKS EXTERNOS (CÁMBIALOS AQUÍ) ---

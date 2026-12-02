@@ -5,7 +5,8 @@ import { MessageCircle, X, Sparkles } from "lucide-react";
 // Botón flotante de WhatsApp / contacto rápido en la landing.
 const FloatingCTA = ({
     whatsappNumber = "+573177644289", // Cambiar por tu número
-    message = "Hola Darlis, vi tu landing y me gustaría más info."
+    message = "Hola Darlis, vi tu landing y me gustaría más info.",
+    className = "bottom-6" // altura: la landing la sube en celular para no tapar la barra de compra
 }) => {
     const [visible, setVisible] = useState(false);
     const [pulse, setPulse] = useState(true);
@@ -31,7 +32,7 @@ const FloatingCTA = ({
                     initial={{ opacity: 0, scale: 0.6, y: 40 }}
                     animate={{ opacity: 1, scale: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.6, y: 40 }}
-                    className="fixed bottom-6 right-6 z-50 flex items-end gap-3"
+                    className={`fixed right-6 z-50 flex items-end gap-3 ${className}`}
                 >
                     {pulse && (
                         <motion.div

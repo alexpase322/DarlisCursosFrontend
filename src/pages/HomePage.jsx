@@ -1,37 +1,188 @@
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { motion, useScroll, useTransform, useSpring } from "framer-motion";
 import axios from "../api/axios";
 import { useAuth } from "../context/AuthContext";
 import { toast } from "react-hot-toast";
-import { 
-  Check, Loader2, Instagram, Video, Brain, Code, Cpu, Sparkles, Mail, Send, 
-  Hammer, Palette, Bot, Smartphone, Layout, DollarSign, Package, PieChart,
-  CheckCircle2, Target, Users, PlayCircle, CalendarPlus, HeartHandshake, Rocket
+import {
+  Check, Loader2, Instagram, Video, Mail, Send, PlayCircle, CalendarPlus,
+  HeartHandshake, Rocket, X, Plus
 } from "lucide-react";
 
-import darlisImg from "../assets/DarlisFoto.png"
-import alexImg from "../assets/Alex foto.png"
-import equipoHeroImg from "../assets/FotoDarlisHero.jpeg"
-import Seo from "../components/Seo";
+import logo from "../assets/landing/logo.webp";
+import oficina from "../assets/landing/oficina-1200.webp";
+import oficinaChica from "../assets/landing/oficina-720.webp";
+import abrazo from "../assets/landing/abrazo-1300.webp";
+import abrazoChica from "../assets/landing/abrazo-760.webp";
+import darlis from "../assets/landing/darlis-1300.webp";
+import darlisChica from "../assets/landing/darlis-760.webp";
+import sofa from "../assets/landing/sofa-1280.webp";
+import sofaChica from "../assets/landing/sofa-760.webp";
+import alexander from "../assets/landing/alexander-520.webp";
+
+import Seo, { faqSchema } from "../components/Seo";
 import { seoConfigs } from "../seo";
 import FloatingCTA from "../components/FloatingCTA";
-import AnimatedCounter from "../components/AnimatedCounter";
-import MarqueeStats from "../components/MarqueeStats";
-import ScrollReveal from "../components/ScrollReveal";
+import ProgramaTorre from "../components/home/ProgramaTorre";
+import Testimonios from "../components/home/Testimonios";
+import BarraCompraMovil from "../components/home/BarraCompraMovil";
 import { getReferral, captureReferralFromUrl } from "../utils/referral";
+
+// El plan mensual ($50, cobrado por Stripe) está OCULTO por ahora: la página solo ofrece
+// el pago único. Poner en true para volver a mostrar su tarjeta y su comisión.
+const MOSTRAR_PLAN_MENSUAL = false;
+
+// Pago único: el botón lleva a la página del producto en Beacons, que es quien cobra.
+const BEACONS_LIFETIME_URL = "https://shop.beacons.ai/darlisfrancofv/c19fded1-f8ee-4684-891a-4b889a942b19";
+
+const PRECIO = "$457";
+
+// Video de presentación (enlace para incrustar, p. ej. https://www.youtube.com/embed/ID).
+// Mientras esté vacío, la sección del video no aparece.
+const VIDEO_PRESENTACION = "";
+
+const CURRICULUM = [
+  {
+    phase: "Los cimientos",
+    title: "Mentalidad y organización",
+    desc: "Prepara el terreno y demuele viejas estructuras de empleada.",
+    topics: ["Ingeniería mental y reprogramación", "La oficina de proyectos (Notion y Time Blocking)"]
+  },
+  {
+    phase: "Diseño de interiores",
+    title: "Creatividad y fachada",
+    desc: "Diseña una identidad visual en redes sociales y crea contenido que conecte.",
+    topics: ["Estudio de diseño (Canva Expert)", "Producción visual (CapCut Pro)"]
+  },
+  {
+    phase: "Tecnología",
+    title: "Inteligencia artificial",
+    desc: "Usa maquinaria pesada para trabajar menos, producir más y automatizar tu negocio.",
+    topics: ["Ingeniería de prompts", "Dobles digitales y avatares", "Redacción con ChatGPT"]
+  },
+  {
+    phase: "Vías de acceso",
+    title: "Redes sociales y tráfico",
+    desc: "Cómo atraer clientes a tu negocio digital utilizando las diferentes plataformas.",
+    topics: ["Instagram: la gran avenida", "TikTok, Live y Shop: la autopista viral"]
+  },
+  {
+    phase: "Arquitectura web",
+    title: "Desarrollo y embudos",
+    desc: "Aprende desde cero a crear tu oficina virtual y sitios web.",
+    topics: ["Tu oficina express (Beacons)", "Ingeniería de landing pages"]
+  },
+  {
+    phase: "Subcontratos",
+    title: "Monetización diversificada",
+    desc: "Trabaja con marcas y franquicias.",
+    topics: ["Contratista UGC", "Franquicias digitales (Amazon Influencer)"]
+  },
+  {
+    phase: "Inmobiliaria",
+    title: "Tus productos digitales",
+    desc: "Dale propósito a tu conocimiento: crea y vende tus propios productos digitales.",
+    topics: ["Validación de ideas", "Creación de infoproductos", "Meta Ads (publicidad)"]
+  },
+  {
+    phase: "Administración",
+    title: "Finanzas inteligentes",
+    desc: "Asegura que el edificio no colapse por falta de presupuesto.",
+    topics: ["Mentalidad de dueña", "Profit First y tablas de costos"]
+  }
+];
+
+const DUDAS = [
+  "Quieres generar ingresos digitales, pero no sabes cuál camino tomar.",
+  "Te sientes saturada de tanta información y necesitas dirección real.",
+  "Estás intentando aprender sola y te cuesta avanzar.",
+  "Quieres monetizar desde casa sin desconectarte de lo que más amas.",
+  "Necesitas una mentora que te ayude a encontrar tu punto de partida."
+];
+
+const INCLUYE = [
+  { icono: Video, titulo: "Mentorías en vivo", texto: "Acompañamiento directo para resolver tus dudas, ajustar tus estrategias y trazar tu plan de acción." },
+  { icono: PlayCircle, titulo: "Módulos pregrabados", texto: "Lecciones paso a paso sobre distintas formas de monetización y habilidades digitales, a tu propio ritmo." },
+  { icono: CalendarPlus, titulo: "Contenido nuevo cada mes", texto: "Actualizaciones constantes para que estés al día con las estrategias del mercado." },
+  { icono: HeartHandshake, titulo: "Comunidad privada de Arquitectas", texto: "Mujeres con tu misma visión: apoyo, motivación y networking en nuestro grupo privado." },
+  { icono: Rocket, titulo: "Recursos para monetizar", texto: "Plantillas, guías y herramientas prácticas para aplicar lo que vas aprendiendo." }
+];
+
+const ES_PARA_TI = [
+  "Quieres construir algo propio y necesitas una guía paso a paso.",
+  "Empiezas desde cero, sin experiencia en tecnología.",
+  "Tienes ratos sueltos: aprendes de madrugada o durante la siesta.",
+  "Prefieres aprender en comunidad y no sola."
+];
+
+const NO_ES_PARA_TI = [
+  "Buscas dinero rápido sin poner trabajo.",
+  "Quieres resultados garantizados.",
+  "No piensas aplicar lo que aprendes."
+];
+
+const OFERTA = [
+  "Acceso permanente a todos los cursos, presentes y futuros",
+  "Comunidad privada y mentorías incluidas de por vida",
+  "Activación inmediata como Partner (afiliada)",
+  "Tu link de afiliada personal desde el primer día",
+  "Ganas $365.60 USD por cada persona que traigas con este plan"
+];
+
+const PREGUNTAS = [
+  {
+    q: "¿Necesito experiencia o saber de tecnología?",
+    a: "No. Empiezas por los cimientos, con mentalidad y organización, y avanzas fase por fase. La parte de páginas web se enseña desde cero."
+  },
+  {
+    q: "¿Cuánto tiempo necesito?",
+    a: "El que tengas. Los módulos grabados los ves cuando quieras y a tu ritmo. Las sesiones en vivo se anuncian dentro de la plataforma."
+  },
+  {
+    q: "¿Es un solo pago?",
+    a: `Sí. Son ${PRECIO} USD una sola vez, sin mensualidades ni renovaciones, y el acceso es tuyo para siempre.`
+  },
+  {
+    q: "¿Cómo pago y cómo recibo mi acceso?",
+    a: "El botón de compra te lleva a nuestra tienda en Beacons, donde haces el pago. Después recibes un correo con tu enlace para crear tu usuario, en 24 horas o menos. Revisa también la carpeta de spam."
+  },
+  {
+    q: "¿Tengo que ser afiliada?",
+    a: "No. El pago único te activa como Partner, pero recomendar el programa es decisión tuya."
+  },
+  {
+    q: "¿Me garantizan ingresos?",
+    a: "No. Lo que ganes depende de tu trabajo, tu constancia y tu mercado. Nosotras te damos la formación, el acompañamiento y las herramientas."
+  },
+  {
+    q: "¿Puedo pedir un reembolso?",
+    a: "La compra no es reembolsable. Antes de pagar, escríbenos y resolvemos todas tus dudas."
+  }
+];
+
+// Las preguntas también van en los datos para Google, junto a los de la organización.
+const seoHome = {
+  ...seoConfigs.home,
+  jsonLd: {
+    ...seoConfigs.home.jsonLd,
+    "@graph": [...seoConfigs.home.jsonLd["@graph"], faqSchema(PREGUNTAS)]
+  }
+};
+
+const ENLACES = [
+  { href: "#programa", texto: "Programa" },
+  { href: "#planes", texto: "Precio" },
+  { href: "#preguntas", texto: "Preguntas" }
+];
+
+const BOTON = "brillo-hover inline-flex items-center justify-center rounded-full bg-vino text-white font-semibold hover:bg-vino-oscuro active:scale-[0.98] transition-all duration-300";
 
 const HomePage = () => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
 
-  // --- ESTADOS PARA EL FORMULARIO DE CONTACTO ---
+  // --- FORMULARIO DE CONTACTO ---
   const [sendingContact, setSendingContact] = useState(false);
-  const [contactForm, setContactForm] = useState({
-    name: "",
-    email: "",
-    message: ""
-  });
+  const [contactForm, setContactForm] = useState({ name: "", email: "", message: "" });
 
   // Captura la atribución de afiliada si llegan con ?ref=<codigo>
   useEffect(() => { captureReferralFromUrl(); }, []);
@@ -42,86 +193,6 @@ const HomePage = () => {
     axios.get("/payment/config").then(({ data }) => setPriceConfig(data || {})).catch(() => {});
   }, []);
 
-  // --- DATOS DEL PROGRAMA ---
-  const CURRICULUM = [
-    {
-      phase: "Fase 1: Los Cimientos",
-      title: "Mentalidad y Organización",
-      desc: "Prepara el terreno y demuele viejas estructuras de empleada.",
-      topics: ["Ingeniería Mental y Reprogramación", "La Oficina de Proyectos (Notion & Time Blocking)"],
-      icon: <Hammer size={24} />,
-    },
-    {
-      phase: "Fase 2: Diseño de Interiores",
-      title: "Creatividad y Fachada",
-      desc: "Diseña una identidad visual en redes sociales y crea contenido que conecte.",
-      topics: ["Estudio de Diseño (Canva Expert)", "Producción Visual (CapCut Pro)"],
-      icon: <Palette size={24} />,
-    },
-    {
-      phase: "Fase 3: Tecnología",
-      title: "Inteligencia Artificial",
-      desc: "Usa maquinaria pesada para trabajar menos, producir más y automatizar tu negocio.",
-      topics: ["Ingeniería de Prompts", "Dobles Digitales & Avatares", "Redacción con ChatGPT"],
-      icon: <Bot size={24} />,
-    },
-    {
-      phase: "Fase 4: Vías de Acceso",
-      title: "Redes Sociales & Tráfico",
-      desc: "Cómo atraer clientes a tu negocio digital utilizando las diferentes plataformas.",
-      topics: ["Instagram: La Gran Avenida", "TikTok, Live & Shop: La Autopista Viral"],
-      icon: <Smartphone size={24} />,
-    },
-    {
-      phase: "Fase 5: Arquitectura Web",
-      title: "Desarrollo & Embudos",
-      desc: "Aprende desde 0 a crear tu oficina virtual y sitios web.",
-      topics: ["Tu Oficina Express (Beacons)", "Ingeniería de Landing Pages"],
-      icon: <Layout size={24} />,
-    },
-    {
-      phase: "Fase 6: Subcontratos",
-      title: "Monetización Diversificada",
-      desc: "Factura rápido trabajando con marcas y franquicias.",
-      topics: ["Contratista UGC", "Franquicias Digitales (Amazon Influencer)"],
-      icon: <DollarSign size={24} />,
-    },
-    {
-      phase: "Fase 7: Inmobiliaria",
-      title: "Tus Productos Digitales",
-      desc: "Aprende a darle propósito a tu conocimiento: crea y vende tus propios productos digitales.",
-      topics: ["Validación de Ideas", "Creación de Infoproductos", "Meta Ads (Publicidad)"],
-      icon: <Package size={24} />,
-    },
-    {
-      phase: "Fase 8: Administración",
-      title: "Finanzas Inteligentes",
-      desc: "Asegura que el edificio no colapse por falta de presupuesto.",
-      topics: ["Mentalidad de Dueña", "Profit First & Tablas de Costos"],
-      icon: <PieChart size={24} />
-    }
-  ];
-
-  // --- DATOS DEL EQUIPO ---
-  const TEAM = [
-    {
-      name: "Darlis Franco",
-      role: "Productos Digitales & Contenido",
-      desc: "Experta en transformar ideas en infoproductos rentables. Te enseñaré a editar en CapCut como una pro y a estructurar tu negocio digital.",
-      tags: ["Infoproductos", "CapCut", "Estrategia"],
-      icon: <Video size={20} />,
-      image: darlisImg 
-    },
-    {
-      name: "Alexander Pastrana",
-      role: "Tecnología & Automatización",
-      desc: "El cerebro técnico. Aprenderás a usar IA, diseñar en Canva, crear webs y automatizar tus ventas con N8n para ganar tiempo.",
-      tags: ["N8n", "IA", "Desarrollo Web"],
-      icon: <Cpu size={20} />,
-      image: alexImg
-    }
-  ];
-
   // --- CONFIGURACIÓN DE STRIPE ---
   // Prioridad: config del servidor (runtime) → variable de build → valor fijo.
   const PLAN_IDS = {
@@ -131,13 +202,6 @@ const HomePage = () => {
     // Para volver a Stripe, el botón del pago único debe llamar handleSubscribe(PLAN_IDS.LIFETIME).
     LIFETIME: priceConfig.lifetime || import.meta.env.VITE_STRIPE_PRICE_LIFETIME || ""
   };
-
-  // El plan mensual ($50, cobrado por Stripe) está OCULTO por ahora: la página solo ofrece
-  // el pago único. Poner en true para volver a mostrar su tarjeta y su comisión.
-  const MOSTRAR_PLAN_MENSUAL = false;
-
-  // Pago único: el botón lleva a la página del producto en Beacons, que es quien cobra.
-  const BEACONS_LIFETIME_URL = "https://shop.beacons.ai/darlisfrancofv/c19fded1-f8ee-4684-891a-4b889a942b19";
 
   const handleSubscribe = async (priceId) => {
     if (!priceId) {
@@ -161,72 +225,37 @@ const HomePage = () => {
     }
   };
 
-  // --- MANEJO DEL FORMULARIO ---
   const handleContactChange = (e) => {
     setContactForm({ ...contactForm, [e.target.name]: e.target.value });
   };
 
   const handleContactSubmit = async (e) => {
     e.preventDefault();
+    const formulario = e.target;
     setSendingContact(true);
 
     try {
-        const formData = new FormData(e.target);
-        formData.append("access_key", "df696c8e-5159-4f10-9179-230fa2e8f6c9");
+      const formData = new FormData(formulario);
+      formData.append("access_key", "df696c8e-5159-4f10-9179-230fa2e8f6c9");
 
-        const response = await fetch("https://api.web3forms.com/submit", {
-            method: "POST",
-            body: formData
-        });
+      const response = await fetch("https://api.web3forms.com/submit", { method: "POST", body: formData });
+      const data = await response.json();
 
-        const data = await response.json();
-
-        if (data.success) {
-            toast.success("Mensaje enviado. Te responderemos pronto.");
-            setContactForm({ name: "", email: "", message: "" }); 
-            e.target.reset(); 
-        } else {
-            toast.error("No pudimos enviar tu mensaje. Intenta de nuevo.");
-        }
-
+      if (data.success) {
+        toast.success("Mensaje enviado. Te responderemos pronto.");
+        setContactForm({ name: "", email: "", message: "" });
+        formulario.reset();
+      } else {
+        toast.error("No pudimos enviar tu mensaje. Intenta de nuevo.");
+      }
     } catch {
-        toast.error("No pudimos enviar tu mensaje. Revisa tu conexión e intenta de nuevo.");
+      toast.error("No pudimos enviar tu mensaje. Revisa tu conexión e intenta de nuevo.");
     } finally {
-        setSendingContact(false);
+      setSendingContact(false);
     }
   };
 
-  // --- ANIMACIONES ---
-  // Muelle en vez de easing por duración: el movimiento tiene peso y frena
-  // solo, en lugar de llegar y detenerse en seco.
-  const MUELLE = { type: "spring", stiffness: 90, damping: 18, mass: 0.9 };
-
-  const fadeInUp = {
-    hidden: { opacity: 0, y: 44 },
-    visible: { opacity: 1, y: 0, transition: MUELLE }
-  };
-
-  // Nada entra todo de golpe: los hijos se escalonan.
-  const staggerContainer = {
-    hidden: {},
-    visible: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } }
-  };
-
-  const hijo = {
-    hidden: { opacity: 0, y: 26 },
-    visible: { opacity: 1, y: 0, transition: MUELLE }
-  };
-
-  // Barra de progreso de lectura. El muelle evita que dé saltos con la rueda.
-  const { scrollYProgress } = useScroll();
-  const progresoLectura = useSpring(scrollYProgress, { stiffness: 120, damping: 28, restDelta: 0.001 });
-
-  // Paralaje suave de la foto del hero: se mueve menos que la página, lo que
-  // da sensación de profundidad sin marear.
-  const { scrollY } = useScroll();
-  const heroY = useTransform(scrollY, [0, 600], [0, 70]);
-
-  // La barra superior se vuelve de cristal al separarse del borde.
+  // La barra superior toma fondo al separarse del borde.
   const [scrolleado, setScrolleado] = useState(false);
   useEffect(() => {
     const alScroll = () => setScrolleado(window.scrollY > 24);
@@ -237,854 +266,493 @@ const HomePage = () => {
 
   return (
     <>
-      <Seo {...seoConfigs.home} />
-      <FloatingCTA />
-    <div className="min-h-screen bg-[#F7F2EF] font-sans overflow-x-hidden">
-      
-      {/* Progreso de lectura: una línea finísima arriba que dice cuánto queda.
-          Da sensación de recorrido en una página larga. */}
-      <motion.div
-        aria-hidden="true"
-        className="fixed top-0 left-0 right-0 h-[3px] origin-left z-50 bg-gradient-to-r from-vino via-[#b8707f] to-marino"
-        style={{ scaleX: progresoLectura }}
-      />
-
-      {/* --- NAVBAR --- */}
-      {/* Fija y de cristal al separarse del borde: antes se iba con el scroll y
-          la alumna perdía el acceso al CTA a mitad de página. */}
-      <nav
-        className={`sticky top-0 z-40 transition-all duration-500 ${
-          scrolleado
-            ? "bg-ivory/80 backdrop-blur-xl border-b border-marino/[0.07] shadow-suave"
-            : "bg-transparent border-b border-transparent"
-        }`}
+      <Seo {...seoHome} />
+      {/* App.css vuelve a importar Tailwind y pisa la letra de marca (Outfit) con la del
+          sistema en toda la app. Aquí se fija la de marca solo para la landing. */}
+      <div
+        className="min-h-screen bg-ivory font-sans text-marino overflow-x-clip"
+        style={{ "--font-sans": '"Outfit", system-ui, -apple-system, "Segoe UI", sans-serif' }}
       >
-        <div className={`flex justify-between items-center px-6 md:px-12 w-full max-w-[1400px] mx-auto transition-all duration-500 ${scrolleado ? "py-3.5" : "py-6"}`}>
-          <Link to="/" className="font-display text-2xl md:text-[1.7rem] font-bold text-marino tracking-tight">
-            MomsDigitales<span className="text-vino">.</span>
-          </Link>
+        <FloatingCTA className="bottom-24 md:bottom-6" />
+        <BarraCompraMovil precio={PRECIO} />
 
-          <div className="flex items-center gap-6 md:gap-8">
-            <Link
-              to="/agencia"
-              className="hidden md:inline-block relative font-medium text-marino/80 hover:text-vino transition-colors duration-300 group"
-            >
-              Agencia BluePrint
-              {/* Subrayado que se dibuja de izquierda a derecha */}
-              <span className="absolute -bottom-1 left-0 h-[1.5px] w-0 bg-vino transition-all duration-300 group-hover:w-full" />
+        {/* ── BARRA SUPERIOR ── */}
+        <nav
+          aria-label="Principal"
+          className={`sticky top-0 z-40 transition-colors duration-300 border-b ${scrolleado ? "bg-ivory/95 backdrop-blur-md border-marino/10" : "bg-ivory border-transparent"}`}
+        >
+          <div className="flex justify-between items-center gap-4 px-6 w-full max-w-[1240px] mx-auto h-[72px]">
+            <Link to="/" className="flex items-center gap-2.5 text-marino" aria-label="Arquitecta de tu propio éxito, inicio">
+              <img src={logo} alt="" width="158" height="192" className="h-12 w-auto" />
+              <span className="font-display font-bold leading-[1.05] text-[1.05rem] sm:text-xl">
+                Arquitecta
+                <span className="block font-sans font-medium text-[0.68rem] sm:text-xs tracking-normal text-vino">de tu propio éxito</span>
+              </span>
             </Link>
 
-            {user ? (
-              <Link
-                to="/dashboard"
-                className="px-6 py-2.5 rounded-full bg-marino text-white font-semibold text-sm shadow-suave hover:bg-vino hover:shadow-vino active:scale-[0.97] transition-all duration-300"
-              >
-                Ir al Dashboard
-              </Link>
-            ) : (
-              <Link
-                to="/login"
-                className="px-6 py-2.5 rounded-full border border-marino/25 text-marino font-semibold text-sm hover:bg-marino hover:text-white hover:border-marino active:scale-[0.97] transition-all duration-300"
-              >
-                Iniciar Sesión
-              </Link>
-            )}
-          </div>
-        </div>
-      </nav>
-
-      {/* --- HERO · PLANO DE OBRA --- */}
-      {/* La marca se llama Arquitecta y el temario son fases de obra. El hero
-          deja de ser "texto a la izquierda, foto a la derecha" y pasa a leerse
-          como la primera lámina de un proyecto. */}
-      <header className="relative min-h-[100dvh] flex flex-col justify-center overflow-hidden textura-grano">
-
-        {/* Papel milimetrado, difuminado hacia los bordes */}
-        <div aria-hidden="true" className="absolute inset-0 reticula-plano reticula-difuminada pointer-events-none" />
-
-        {/* Orbes de color por detrás de la retícula */}
-        <div aria-hidden="true" className="absolute inset-0 pointer-events-none -z-10">
-          <div className="absolute -top-48 -right-40 w-[720px] h-[720px] rounded-full bg-rosa opacity-70 blur-[130px] animate-blob" />
-          <div className="absolute top-1/4 -left-48 w-[560px] h-[560px] rounded-full bg-vino opacity-[0.12] blur-[130px] animate-blob animation-delay-2000" />
-        </div>
-
-        {/* Trazos que se dibujan solos, como si alguien pasara el lápiz */}
-        <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none" preserveAspectRatio="none">
-          <line x1="7%" y1="0" x2="7%" y2="100%" stroke="#1B3854" strokeWidth="1" strokeOpacity="0.14"
-                className="trazo-dibujado" style={{ "--largo": 1400 }} />
-          <line x1="0" y1="86%" x2="100%" y2="86%" stroke="#1B3854" strokeWidth="1" strokeOpacity="0.14"
-                className="trazo-dibujado" style={{ "--largo": 2000, animationDelay: "0.35s" }} />
-          <circle cx="7%" cy="86%" r="4" fill="none" stroke="#905361" strokeWidth="1.5" strokeOpacity="0.5"
-                  className="trazo-dibujado" style={{ "--largo": 30, animationDelay: "1.6s" }} />
-        </svg>
-
-        <div className="relative w-full max-w-[1400px] mx-auto px-6 md:px-12 pt-6 pb-10">
-
-          {/* Cartela del plano */}
-          <div className="flex items-center gap-4 mb-5 md:mb-8 text-marino/45">
-            <span className="cota">Proyecto 01</span>
-            <span className="linea-cota flex-1 max-w-[120px] h-px bg-marino/20" />
-            <span className="cota">Programa de formación</span>
-          </div>
-
-          <div className="grid lg:grid-cols-12 gap-10 lg:gap-6 items-center">
-
-            {/* ── Titular: ocupa 7 de 12 columnas y se sale del margen ── */}
-            <div className="lg:col-span-7 lg:-mr-16 relative z-20">
-              <span
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/70 backdrop-blur-sm border border-vino/15 text-vino-oscuro font-semibold text-[13px] shadow-suave mb-6"
-                style={{ animation: "aparecerArriba .8s cubic-bezier(.16,1,.3,1) both", animationDelay: "1.1s" }}
-              >
-                <Sparkles size={15} className="text-vino" /> Tu independencia financiera empieza hoy
-              </span>
-
-              {/* Cada línea sube desde debajo de su propio renglón, escalonada.
-                  Es lo que hace que el titular entre en vez de solo aparecer. */}
-              <h1 className="font-display font-bold text-marino leading-[0.92] tracking-[-0.035em]"
-                  style={{ fontSize: "clamp(2.6rem, min(7.8vw, 11.5vh), 6.4rem)" }}>
-                <span className="mascara-linea"><span style={{ animationDelay: "0.15s" }}>Conviértete</span></span>
-                <span className="mascara-linea"><span style={{ animationDelay: "0.28s" }}>en la{" "}
-                  <em className="text-vino not-italic relative">
-                    arquitecta
-                    {/* Subrayado trazado a mano, se dibuja después del texto */}
-                    <svg aria-hidden="true" className="absolute left-0 -bottom-1 w-full" height="16" viewBox="0 0 300 16" preserveAspectRatio="none">
-                      <path d="M2 11 C 70 3, 150 14, 298 5" fill="none" stroke="#E9C9C5" strokeWidth="7" strokeLinecap="round"
-                            className="trazo-dibujado" style={{ "--largo": 320, animationDelay: "0.95s" }} />
-                    </svg>
-                  </em>
-                </span></span>
-                <span className="mascara-linea"><span style={{ animationDelay: "0.41s" }}>de tu propio éxito.</span></span>
-              </h1>
-
-              <p className="mt-6 text-[17px] text-marino/65 max-w-[29rem] leading-relaxed"
-                 style={{ animation: "aparecerArriba .8s cubic-bezier(.16,1,.3,1) both", animationDelay: "1.25s" }}>
-                Aprende en vivo y en comunidad las distintas formas de monetización digital,
-                y encuentra el camino que encaja con tu realidad y la vida que quieres construir.
-              </p>
-
-              <div className="mt-7 flex flex-col sm:flex-row gap-4"
-                   style={{ animation: "aparecerArriba .8s cubic-bezier(.16,1,.3,1) both", animationDelay: "1.4s" }}>
-                <a href="#planes"
-                   className="brillo-hover group px-9 py-4 bg-vino text-white rounded-full font-semibold text-lg shadow-vino hover:bg-vino-oscuro hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-300 inline-flex items-center justify-center gap-2">
-                  Quiero unirme hoy
-                  <Rocket size={18} className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-0.5" />
-                </a>
-                {!user && (
-                  <Link to="/login"
-                        className="px-9 py-4 bg-white/75 backdrop-blur-sm text-marino border border-marino/12 rounded-full font-semibold shadow-suave hover:shadow-media hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] transition-all duration-300 text-center">
-                    Ya tengo una cuenta
-                  </Link>
-                )}
-              </div>
-            </div>
-
-            {/* ── Foto: encuadrada como una lámina, con marcas de esquina ── */}
-            <motion.div
-              className="lg:col-span-5 relative"
-              style={{ y: heroY }}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ ...MUELLE, delay: 0.55 }}
-            >
-              <div className="relative max-w-[26rem] mx-auto lg:mx-0 lg:ml-auto">
-                {/* Marcas de encuadre, como las de una lámina de dibujo */}
-                <span aria-hidden="true" className="absolute -top-3 -left-3 w-7 h-7 border-t-2 border-l-2 border-vino/45 rounded-tl-sm" />
-                <span aria-hidden="true" className="absolute -bottom-3 -right-3 w-7 h-7 border-b-2 border-r-2 border-vino/45 rounded-br-sm" />
-
-                <div className="relative rounded-[1.6rem] overflow-hidden shadow-alta ring-1 ring-white/70 border-[6px] border-white aspect-[4/5]">
-                  <img src={equipoHeroImg}
-                       alt="Darlis Franco con la comunidad de alumnas de Arquitecta de tu Propio Éxito"
-                       className="w-full h-full object-cover" />
-                  <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-marino/40 to-transparent" />
-                </div>
-
-                {/* Cota lateral: la medida que acota la lámina */}
-                <div aria-hidden="true" className="hidden lg:flex absolute -left-12 top-0 bottom-0 flex-col items-center justify-center gap-2 text-marino/35">
-                  <span className="w-px flex-1 bg-marino/15" />
-                  <span className="cota rotate-180" style={{ writingMode: "vertical-rl" }}>En vivo cada semana</span>
-                  <span className="w-px flex-1 bg-marino/15" />
-                </div>
-
-                <motion.div
-                  initial={{ opacity: 0, y: 18 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ ...MUELLE, delay: 1.5 }}
-                  className="absolute -bottom-7 -left-6 lg:-left-16 z-20 flex items-center gap-3 bg-white/95 backdrop-blur-xl rounded-2xl px-5 py-3.5 shadow-alta ring-1 ring-marino/5 whitespace-nowrap animate-flotar"
-                >
-                  <span className="w-10 h-10 rounded-xl bg-rosa flex items-center justify-center text-vino shrink-0">
-                    <HeartHandshake size={20} />
-                  </span>
-                  <div className="text-left">
-                    <p className="font-semibold text-marino text-sm leading-tight">Comunidad en vivo</p>
-                    <p className="text-xs text-marino/55">Mentorías cada mes con Darlis</p>
-                  </div>
-                </motion.div>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* ── Pie de lámina: las cifras como línea de cota ── */}
-          <div
-            className="mt-10 lg:mt-14 pt-6 border-t border-marino/10 grid grid-cols-2 md:grid-cols-4 gap-x-6 gap-y-5"
-            style={{ animation: "aparecerArriba .9s cubic-bezier(.16,1,.3,1) both", animationDelay: "1.6s" }}
-          >
-            {[
-              { k: "01", v: "8 fases", d: "De los cimientos al negocio" },
-              { k: "02", v: "En vivo", d: "Mentorías cada mes" },
-              { k: "03", v: "Comunidad", d: "Privada y activa" },
-              { k: "04", v: "A tu ritmo", d: "Biblioteca siempre abierta" }
-            ].map((c) => (
-              <div key={c.k} className="flex gap-3">
-                <span className="cota text-vino/55 pt-1.5">{c.k}</span>
-                <div>
-                  <p className="font-display text-xl text-marino font-bold leading-tight">{c.v}</p>
-                  <p className="text-[13px] text-marino/55 leading-snug mt-0.5">{c.d}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </header>
-
-      {/* MARQUEE de stats / mensajes que se desliza */}
-      <MarqueeStats items={[
-        { icon: "👩‍💻", text: "Comunidad activa de mamás emprendedoras" },
-        { icon: "🎓", text: "Cursos en vivo y biblioteca a tu ritmo" },
-        { icon: "💛", text: "Sin abandonar a tu familia" },
-        { icon: "📈", text: "Resultados reales y verificables" },
-        { icon: "🚀", text: "Mentorías mensuales con Darlis" },
-        { icon: "✨", text: "Comunidad privada de Arquitectas" }
-      ]} />
-
-      {/* Stats con counters animados */}
-      <section className="py-20 bg-ivory textura-grano relative" style={{ backgroundImage: "radial-gradient(120% 90% at 50% 0%, #FFFFFF 0%, #FBF7F4 45%, #F7F2EF 100%)" }}>
-        <div className="max-w-[1200px] mx-auto px-6">
-          <ScrollReveal>
-            <div className="text-center mb-12">
-              <h2 className="text-3xl md:text-4xl font-bold text-[#1B3854]">Lo que hemos construido juntas</h2>
-              <p className="text-gray-500 mt-2">Números reales, comunidad real.</p>
-            </div>
-          </ScrollReveal>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {[
-              { value: 500, suffix: "+", label: "Mamás formadas", color: "#905361" },
-              { value: 12,  suffix: "",  label: "Cursos disponibles", color: "#1B3854" },
-              { value: 95,  suffix: "%", label: "Recomendarían", color: "#905361" },
-              { value: 24,  suffix: "/7", label: "Comunidad activa", color: "#1B3854" }
-            ].map((s, i) => (
-              <ScrollReveal key={i} delay={i * 0.1} direction="scale">
-                <div className="group bg-white/80 backdrop-blur-sm rounded-[1.4rem] p-7 text-center hover:bg-white hover:shadow-media hover:-translate-y-1 transition-all duration-500">
-                  <p className="font-display tabular text-5xl md:text-[3.4rem] font-bold mb-1.5 leading-none" style={{ color: s.color }}>
-                    <AnimatedCounter value={s.value} suffix={s.suffix} />
-                  </p>
-                  <p className="text-[13px] text-marino/60 font-medium tracking-wide">{s.label}</p>
-                </div>
-              </ScrollReveal>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* --- SECCIÓN 1: ¿QUÉ ES ESTE PROGRAMA? --- */}
-      <section className="py-24 bg-white textura-grano relative">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <motion.div 
-            initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp}
-            className="flex flex-col lg:flex-row items-center gap-16"
-          >
-            <div className="lg:w-1/2 relative">
-              <div className="absolute -top-10 -left-10 w-32 h-32 bg-[#FDE5E5] rounded-full opacity-50 blur-2xl"></div>
-              <div className="bg-[#1B3854] p-10 md:p-12 rounded-[3rem] text-white shadow-2xl relative z-10">
-                <Users className="text-[#FDE5E5] mb-6" size={48} />
-                <h3 className="text-2xl font-bold mb-4 leading-relaxed">
-                  "Aquí no creemos que todas deban empezar igual."
-                </h3>
-                <p className="text-blue-100 font-light">
-                  Te ayudamos a descubrir qué forma de monetización se adapta mejor a ti, a tus recursos, a tu personalidad, a tu tiempo y a las metas que quieres alcanzar.
-                </p>
-              </div>
-            </div>
-            
-            <div className="lg:w-1/2 space-y-6">
-              <h4 className="text-[#905361] font-bold tracking-widest uppercase text-sm mb-2">Descubre el Método</h4>
-              <h2 className="text-4xl lg:text-5xl font-black text-[#1B3854] mb-6 leading-tight">
-                ¿Qué es Arquitecta de tu Propio Éxito?
-              </h2>
-              <p className="text-gray-600 text-lg leading-relaxed">
-                Arquitecta de tu Propio Éxito no es solo un programa de contenido. Es un <strong>espacio de acompañamiento</strong> donde aprenderás a construir tu propio camino en el negocio digital.
-              </p>
-              <p className="text-gray-600 text-lg leading-relaxed">
-                Aprenderás con clases en vivo, guía práctica, comunidad y una mentalidad alineada para dejar de sentirte confundida y comenzar a <strong>avanzar con intención</strong>.
-              </p>
-            </div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* --- SECCIÓN 2: ¿PARA QUIÉN ES? --- */}
-      <section className="py-24 bg-marino textura-grano relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-24 before:bg-gradient-to-b before:from-ivory before:to-transparent before:opacity-20 before:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-24 after:bg-gradient-to-t after:from-ivory after:to-transparent after:opacity-20 after:pointer-events-none">
-        <div className="absolute inset-0 opacity-5" style={{ backgroundImage: 'radial-gradient(#ffffff 1px, transparent 1px)', backgroundSize: '30px 30px' }}></div>
-        <div className="max-w-[1200px] mx-auto px-6 relative z-10">
-          <div className="text-center mb-16">
-            <Target className="text-[#FDE5E5] mx-auto mb-6" size={48} />
-            <h2 className="text-4xl lg:text-5xl font-black text-white">Este programa de formación es para ti si...</h2>
-          </div>
-
-          <motion.div 
-            className="grid md:grid-cols-2 gap-6"
-            initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-50px" }} variants={staggerContainer}
-          >
-            {[
-              "Quieres generar ingresos digitales pero no sabes cuál camino tomar.",
-              "Te sientes saturada de tanta información y necesitas dirección real.",
-              "Quieres aprender en comunidad y no sola.",
-              "Deseas monetizar desde casa sin desconectarte de lo que más amas.",
-              "Necesitas fortalecer tu mentalidad mientras construyes algo propio.",
-              "Quieres una mentora que te ayude a encontrar tu punto de partida."
-            ].map((text, index) => (
-              <motion.div 
-                key={index} variants={fadeInUp}
-                className="flex items-start gap-4 p-6 bg-white/10 backdrop-blur-md rounded-3xl border border-white/10 hover:bg-white/20 transition-colors"
-              >
-                <CheckCircle2 className="text-[#FDE5E5] shrink-0 mt-1" size={28} />
-                <p className="text-white text-lg font-light leading-relaxed">{text}</p>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* --- SECCIÓN 3: QUÉ INCLUYE EL PROGRAMA --- */}
-      <section className="py-24 bg-ivory textura-grano relative">
-        <div className="max-w-[1200px] mx-auto px-6">
-          <div className="text-center mb-16">
-            <span className="text-[#905361] font-bold tracking-widest uppercase text-sm mb-3 block">Todo lo que necesitas</span>
-            <h2 className="text-4xl lg:text-5xl font-black text-[#1B3854]">¿Qué incluye el programa de formación?</h2>
-          </div>
-
-          <motion.div 
-            className="grid md:grid-cols-2 lg:grid-cols-3 gap-8"
-            initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-50px" }} variants={staggerContainer}
-          >
-            {/* 1. Mentorías en vivo */}
-            <motion.div variants={fadeInUp} className="group bg-white/70 backdrop-blur-sm p-8 rounded-[2rem] hover:bg-white hover:shadow-media hover:-translate-y-1 transition-all duration-500">
-              <div className="w-14 h-14 bg-[#FDE5E5] text-[#905361] rounded-2xl flex items-center justify-center mb-6">
-                <Video size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-[#1B3854] mb-3">Mentorías en vivo semanal</h3>
-              <p className="text-gray-600 leading-relaxed">Acompañamiento directo para resolver tus dudas, ajustar tus estrategias y trazar tu plan de acción en tiempo real.</p>
-            </motion.div>
-
-            {/* 2. Módulos pre grabados */}
-            <motion.div variants={fadeInUp} className="group bg-white/70 backdrop-blur-sm p-8 rounded-[2rem] hover:bg-white hover:shadow-media hover:-translate-y-1 transition-all duration-500">
-              <div className="w-14 h-14 bg-[#1B3854] text-white rounded-2xl flex items-center justify-center mb-6">
-                <PlayCircle size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-[#1B3854] mb-3">Módulos pre grabados</h3>
-              <p className="text-gray-600 leading-relaxed">Aprende a tu propio ritmo con lecciones paso a paso sobre distintas formas de monetización y habilidades digitales.</p>
-            </motion.div>
-
-            {/* 3. Contenido nuevo */}
-            <motion.div variants={fadeInUp} className="group bg-white/70 backdrop-blur-sm p-8 rounded-[2rem] hover:bg-white hover:shadow-media hover:-translate-y-1 transition-all duration-500">
-              <div className="w-14 h-14 bg-rosa text-vino rounded-2xl flex items-center justify-center mb-6 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6">
-                <CalendarPlus size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-[#1B3854] mb-3">Contenido nuevo cada mes</h3>
-              <p className="text-gray-600 leading-relaxed">Actualizaciones constantes para que siempre estés al día con las mejores y más actuales estrategias del mercado.</p>
-            </motion.div>
-
-            {/* 4. Comunidad */}
-            <motion.div variants={fadeInUp} className="group bg-white/70 backdrop-blur-sm p-8 rounded-[2rem] hover:bg-white hover:shadow-media hover:-translate-y-1 transition-all duration-500 lg:col-span-1 md:col-start-1 lg:col-start-auto">
-              <div className="w-14 h-14 bg-arena text-marino rounded-2xl flex items-center justify-center mb-6 transition-transform duration-500 group-hover:scale-110 group-hover:-rotate-6">
-                <HeartHandshake size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-[#1B3854] mb-3">Comunidad privada de Arquitectas</h3>
-              <p className="text-gray-600 leading-relaxed">Rodéate de mujeres con tu misma visión. Apoyo, motivación y networking disponible 24/7 en nuestro grupo privado.</p>
-            </motion.div>
-
-            {/* 5. Recursos listos */}
-            <motion.div variants={fadeInUp} className="group bg-white/70 backdrop-blur-sm p-8 rounded-[2rem] hover:bg-white hover:shadow-media hover:-translate-y-1 transition-all duration-500 lg:col-span-1 md:col-start-2 lg:col-start-auto">
-              <div className="w-14 h-14 bg-[#905361] text-white rounded-2xl flex items-center justify-center mb-6">
-                <Rocket size={28} />
-              </div>
-              <h3 className="text-xl font-bold text-[#1B3854] mb-3">Recursos para monetizar</h3>
-              <p className="text-gray-600 leading-relaxed">Plantillas, guías y herramientas prácticas diseñadas para que comiences a generar ingresos desde el día 1.</p>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* --- SECCIÓN: CURRICULUM / QUE APRENDERÁS --- */}
-      <section className="py-32 bg-white textura-grano relative">
-        <div className="max-w-[1400px] mx-auto px-6">
-            <div className="text-center mb-16 max-w-3xl mx-auto">
-                <h4 className="text-[#905361] font-bold tracking-widest uppercase text-sm mb-3">Programa Académico</h4>
-                <h2 className="text-4xl font-bold text-[#1B3854] mb-4">El Mapa de Construcción</h2>
-                <p className="text-gray-600 text-lg">
-                    Un viaje paso a paso desde los cimientos hasta el rascacielos. 8 Fases diseñadas para construir un negocio digital.
-                </p>
-            </div>
-
-            <motion.div 
-                className="grid md:grid-cols-2 lg:grid-cols-2 xl:grid-cols-2 gap-6"
-                initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-50px" }} variants={staggerContainer}
-            >
-                {CURRICULUM.map((item, index) => (
-                    <motion.div
-                        key={index}
-                        variants={hijo}
-                        className="group relative bg-white/70 backdrop-blur-sm rounded-[1.4rem] p-6 pl-7 flex gap-5 transition-all duration-500 hover:bg-white hover:shadow-media hover:-translate-y-1"
-                    >
-                        {/* Barra de acento que crece al pasar el cursor: sustituye
-                            al borde permanente de antes. */}
-                        <span
-                            aria-hidden="true"
-                            className="absolute left-0 top-6 bottom-6 w-[3px] rounded-full bg-vino/15 transition-all duration-500 group-hover:bg-vino group-hover:top-3 group-hover:bottom-3"
-                        />
-
-                        <div className="relative flex-shrink-0">
-                            <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-rosa text-vino transition-all duration-500 group-hover:bg-vino group-hover:text-white group-hover:rotate-[-6deg]">
-                                {item.icon}
-                            </div>
-                            {/* El número de fase hace de ancla: da orden sin
-                                necesitar un color distinto por tarjeta. */}
-                            <span className="tabular absolute -top-2 -right-2 w-6 h-6 rounded-full bg-marino text-white text-[11px] font-bold flex items-center justify-center shadow-suave">
-                                {index + 1}
-                            </span>
-                        </div>
-
-                        <div className="min-w-0">
-                            <span className="text-[11px] font-semibold text-vino/70 uppercase tracking-[0.12em]">{item.phase}</span>
-                            <h3 className="text-xl font-bold text-marino mt-0.5 mb-2">{item.title}</h3>
-                            <p className="text-sm text-marino/60 mb-3 leading-relaxed">{item.desc}</p>
-                            <ul className="space-y-1.5">
-                                {item.topics.map((topic, i) => (
-                                    <li key={i} className="flex items-start gap-2.5 text-sm text-marino/85 font-medium">
-                                        <span className="w-1.5 h-1.5 rounded-full bg-vino mt-[0.45rem] shrink-0" />
-                                        {topic}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    </motion.div>
+            <div className="flex items-center gap-7">
+              <div className="hidden lg:flex items-center gap-7 text-[15px] font-medium text-marino/80">
+                {ENLACES.map((e) => (
+                  <a key={e.href} href={e.href} className="hover:text-vino transition-colors">{e.texto}</a>
                 ))}
-            </motion.div>
-        </div>
-      </section>
+                <Link to="/agencia" className="hover:text-vino transition-colors">Agencia BluePrint</Link>
+              </div>
 
-      {/* --- TEAM SECTION --- */}
-      <section className="py-32 bg-ivory textura-grano relative">
-        <div className="max-w-[1400px] mx-auto px-6">
-          <div className="text-center mb-20 max-w-3xl mx-auto">
-            <h4 className="text-[#905361] font-bold tracking-widest uppercase text-sm mb-3">Equipo Fundador</h4>
-            <h2 className="text-4xl lg:text-5xl font-bold text-[#1B3854] mb-6">Conoce a tus Mentores</h2>
-            <p className="text-gray-600 text-lg">
-              No somos solo una plataforma, somos un equipo unido para darte todas las herramientas: 
-              <strong> Creación, Mentalidad y Tecnología.</strong>
+              {user ? (
+                <Link to="/dashboard" className="px-5 py-2.5 rounded-full bg-marino text-white font-semibold text-sm hover:bg-vino transition-colors whitespace-nowrap">
+                  Ir al Dashboard
+                </Link>
+              ) : (
+                <Link to="/login" className="px-5 py-2.5 rounded-full border border-marino/30 font-semibold text-sm hover:bg-marino hover:text-white transition-colors whitespace-nowrap">
+                  Iniciar sesión
+                </Link>
+              )}
+            </div>
+          </div>
+        </nav>
+
+        {/* ── PORTADA ── */}
+        <header id="portada" className="relative lg:grid lg:grid-cols-[minmax(0,55fr)_minmax(0,45fr)] lg:min-h-[min(820px,calc(100dvh-72px))]">
+          <div aria-hidden="true" className="absolute inset-0 reticula-plano reticula-difuminada pointer-events-none" />
+
+          <div className="relative flex flex-col justify-center px-6 pt-8 pb-12 lg:py-14 lg:pr-10 lg:pl-[max(1.5rem,calc((100vw-1240px)/2+1.5rem))]">
+            <h1 className="font-bold text-marino leading-[0.98] tracking-[-0.03em] text-[clamp(2rem,calc((100vw-3rem)/7.95),4rem)] lg:text-[clamp(2.7rem,5.1vw,5.2rem)]">
+              <span className="mascara-linea"><span style={{ animationDelay: "0.1s" }}>Conviértete en</span></span>
+              <span className="mascara-linea"><span style={{ animationDelay: "0.22s" }}>la{" "}
+                <em className="relative not-italic text-vino">
+                  arquitecta
+                  {/* Trazo a lápiz que se dibuja después del texto */}
+                  <svg aria-hidden="true" className="absolute left-0 -bottom-1 w-full" height="14" viewBox="0 0 300 16" preserveAspectRatio="none">
+                    <path d="M2 11 C 70 3, 150 14, 298 5" fill="none" stroke="#E9C9C5" strokeWidth="7" strokeLinecap="round"
+                      className="trazo-dibujado" style={{ "--largo": 320, animationDelay: "0.8s" }} />
+                  </svg>
+                </em>
+              </span></span>
+              <span className="mascara-linea"><span style={{ animationDelay: "0.34s" }}>de tu propio éxito.</span></span>
+            </h1>
+
+            <p className="mt-6 text-[1.1rem] lg:text-xl text-marino/75 max-w-[31rem] leading-relaxed">
+              Aprende en vivo y en comunidad las distintas formas de monetización digital, y encuentra el camino que
+              encaja con tu realidad y la vida que quieres construir.
             </p>
-          </div>
 
-          <motion.div 
-            className="grid md:grid-cols-2 max-w-5xl mx-auto gap-10"
-            initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={staggerContainer}
-          >
-            {TEAM.map((member, index) => (
-              <motion.div key={index} variants={fadeInUp} className="group relative">
-                <div className="relative overflow-hidden rounded-3xl h-[500px] shadow-lg">
-                  <img 
-                    src={member.image} 
-                    alt={member.name} 
-                    className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#1B3854] via-transparent to-transparent opacity-80"></div>
-                  
-                  <div className="absolute bottom-0 left-0 p-8 w-full text-white">
-                    <div className="flex items-center gap-3 mb-2">
-                      <div className="p-2 bg-[#905361] rounded-lg">
-                        {member.icon}
-                      </div>
-                      <span className="text-sm font-medium tracking-wide bg-white/20 px-3 py-1 rounded-full backdrop-blur-sm">
-                        {member.role}
-                      </span>
-                    </div>
-                    <h3 className="text-3xl font-bold mb-3">{member.name}</h3>
-                    <p className="text-gray-200 text-sm leading-relaxed mb-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300 transform translate-y-4 group-hover:translate-y-0">
-                      {member.desc}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {member.tags.map((tag, i) => (
-                        <span key={i} className="text-xs font-semibold bg-white text-[#1B3854] px-2 py-1 rounded-md">#{tag}</span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
-        </div>
-      </section>
-
-      {/* --- CARACTERÍSTICAS --- */}
-      <section className="py-24 bg-marino text-white textura-grano relative overflow-hidden before:absolute before:inset-x-0 before:top-0 before:h-24 before:bg-gradient-to-b before:from-ivory before:to-transparent before:opacity-20 before:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-24 after:bg-gradient-to-t after:from-ivory after:to-transparent after:opacity-20 after:pointer-events-none">
-        <div className="max-w-[1400px] mx-auto px-6">
-          <div className="flex flex-col lg:flex-row items-center justify-between mb-16 gap-10">
-            <motion.h2 initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} className="text-3xl lg:text-4xl font-bold max-w-xl">
-              Todo lo que necesitas en un solo lugar, sin complicaciones técnicas.
-            </motion.h2>
-            <div className="flex gap-4">
-               <div className="text-center px-6 py-4 bg-[#2a4d6e] rounded-2xl">
-                 <h3 className="text-3xl font-bold text-[#FDE5E5]">+5k</h3>
-                 <p className="text-sm text-gray-300">Alumnas</p>
-               </div>
-               <div className="text-center px-6 py-4 bg-[#2a4d6e] rounded-2xl">
-                 <h3 className="text-3xl font-bold text-[#FDE5E5]">+120</h3>
-                 <p className="text-sm text-gray-300">Lecciones</p>
-               </div>
-            </div>
-          </div>
-
-          <div className="grid md:grid-cols-3 gap-8">
-            {[
-              { title: "Libertad de Horarios", desc: "Aprende de madrugada o durante la siesta. Tú pones el ritmo.", icon: "⏰" },
-              { title: "Soporte 24/7", desc: "Nunca estarás sola. Nuestra comunidad siempre está activa para resolver dudas.", icon: "🤝" },
-              { title: "Monetización Real", desc: "Estrategias probadas para facturar. Desde crear el producto hasta automatizar la venta.", icon: "💸" },
-            ].map((item, index) => (
-              <motion.div key={index} className="bg-[#214363] p-10 rounded-3xl hover:bg-[#905361] transition-colors duration-300 cursor-pointer group border border-[#2a4d6e]" initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.2 }} viewport={{ once: true }}>
-                <div className="text-5xl mb-6 group-hover:scale-110 transition-transform">{item.icon}</div>
-                <h3 className="text-2xl font-bold mb-4">{item.title}</h3>
-                <p className="text-gray-300 group-hover:text-white text-lg leading-relaxed">{item.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* --- PRECIOS --- */}
-      <section id="planes" className="py-32 bg-ivory textura-grano relative">
-        <div className="max-w-6xl mx-auto px-6">
-            <div className="text-center mb-20">
-                <h2 className="text-4xl md:text-[3.2rem] font-bold text-marino mb-4 leading-[1.08]">Invierte en tu futuro</h2>
-                <p className="text-marino/60 text-lg">
-                    {MOSTRAR_PLAN_MENSUAL ? "Elige el plan que mejor se adapte a tu ritmo." : "Un solo pago y el acceso es tuyo para siempre."}
-                </p>
-            </div>
-
-            {MOSTRAR_PLAN_MENSUAL && (<>
-            <div className="max-w-md mx-auto">
-                {/* PLAN MENSUAL */}
-                <motion.div
-                    initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-                    className="p-10 bg-white rounded-[2rem] shadow-media hover:shadow-alta hover:-translate-y-1 transition-all duration-500 flex flex-col h-full"
-                >
-                    <span className="inline-block self-start px-3 py-1 rounded-full bg-[#FDE5E5] text-[#905361] text-[11px] font-bold uppercase tracking-widest mb-3">
-                        Suscripción
-                    </span>
-                    <h3 className="text-2xl font-bold text-[#1B3854] mb-2">Mensual</h3>
-                    <div className="mb-7 flex items-baseline gap-1"><span className="font-display tabular text-[3.4rem] font-bold text-marino leading-none">$50</span><span className="text-marino/45 text-sm font-medium">/mes</span></div>
-                    <ul className="space-y-4 mb-8 flex-1">
-                        {[
-                            "Acceso completo a todos los cursos",
-                            "Comunidad privada de alumnas",
-                            "Clases en vivo y recursos descargables",
-                            "Cancela cuando quieras"
-                        ].map((f, i) => (
-                            <li key={i} className="flex gap-3 text-sm text-gray-600"><Check size={17} className="text-vino shrink-0 mt-0.5"/> {f}</li>
-                        ))}
-                    </ul>
-                    <button onClick={() => handleSubscribe(PLAN_IDS.MONTHLY)} disabled={loading} className="brillo-hover w-full py-4 rounded-2xl font-semibold bg-rosa text-vino hover:bg-vino hover:text-white hover:shadow-vino active:scale-[0.98] transition-all duration-300 text-lg disabled:opacity-60">
-                        {loading ? <Loader2 className="animate-spin mx-auto"/> : "Elegir Mensual"}
-                    </button>
-                    <p className="text-[11.5px] text-marino/50 text-center mt-3 leading-snug">
-                        Se renueva automáticamente cada mes. Cancelas cuando quieras.{" "}
-                        <Link to="/terminos" className="underline underline-offset-2 hover:text-vino">Compra no reembolsable</Link>.
-                    </p>
-                </motion.div>
-            </div>
-
-            {/* Separador entre las dos opciones */}
-            <div className="flex items-center gap-4 max-w-md mx-auto my-10">
-                <div className="flex-1 h-px bg-gray-300" />
-                <span className="text-xs uppercase tracking-widest text-gray-400 font-bold">o</span>
-                <div className="flex-1 h-px bg-gray-300" />
-            </div>
-            </>)}
-
-            {/* --- PLAN DE PAGO ÚNICO: ACCESO DE POR VIDA + PARTNER --- */}
-            <motion.div
-                initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}
-                transition={{ duration: 0.6 }}
-                className="mt-12 relative overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#1B3854] via-[#24507a] to-[#905361] p-1 shadow-2xl"
-            >
-                <div className="relative rounded-[1.9rem] bg-[#1B3854] px-8 py-10 md:px-14 md:py-12 text-white overflow-hidden">
-                    {/* Halos decorativos */}
-                    <div className="absolute -top-16 -right-16 w-72 h-72 bg-[#905361] opacity-30 rounded-full blur-3xl" />
-                    <div className="absolute -bottom-20 -left-10 w-72 h-72 bg-[#FDE5E5] opacity-10 rounded-full blur-3xl" />
-
-                    <div className="relative flex flex-col lg:flex-row items-center gap-10">
-                        {/* Copy */}
-                        <div className="flex-1 text-center lg:text-left">
-                            <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-[#F0D98C] font-bold text-xs tracking-widest uppercase mb-4">
-                                👑 Pago único · Sin mensualidades
-                            </span>
-                            <h3 className="text-3xl md:text-4xl font-extrabold mb-3 leading-tight">
-                                Acceso de por vida <span className="text-[#FDE5E5]">+ conviértete en Partner</span>
-                            </h3>
-                            <p className="text-white/80 text-base md:text-lg mb-6 max-w-xl mx-auto lg:mx-0">
-                                Pagas una sola vez y el acceso es tuyo para siempre. Además quedas activada
-                                como afiliada desde el día uno, con tu propio link para empezar a generar ingresos.
-                            </p>
-
-                            <ul className="space-y-3 mb-8 text-left max-w-md mx-auto lg:mx-0">
-                                {[
-                                    "Acceso permanente a todos los cursos, presentes y futuros",
-                                    "Activación inmediata como Partner (afiliada)",
-                                    "Tu link de afiliada personal desde el primer día",
-                                    "Ganas $365.60 USD por cada persona que traigas con este plan",
-                                    "Comunidad privada y mentorías incluidas de por vida"
-                                ].map((f, i) => (
-                                    <li key={i} className="flex gap-3 text-sm md:text-base text-white/90">
-                                        <Check size={20} className="text-[#F0D98C] shrink-0 mt-0.5" /> {f}
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-
-                        {/* Precio + CTA */}
-                        <div className="w-full lg:w-auto lg:min-w-[300px] bg-white/10 backdrop-blur border border-white/20 rounded-3xl p-8 text-center">
-                            <p className="text-xs uppercase tracking-widest text-white/60 font-bold mb-2">Inversión única</p>
-                            <div className="mb-1">
-                                <span className="font-display tabular text-[4rem] font-bold leading-none">$457</span>
-                                <span className="text-white/60 text-lg"> USD</span>
-                            </div>
-                            <p className="text-sm text-white/70 mb-6">Una sola vez. Nunca más.</p>
-
-                            <a
-                                href={BEACONS_LIFETIME_URL}
-                                className="brillo-hover block w-full py-4 rounded-2xl font-bold bg-gradient-to-r from-[#E3C25A] to-[#C9A227] text-marino hover:from-[#EBCE6E] hover:to-[#D6B13A] hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] shadow-alta transition-all duration-300 text-lg"
-                            >
-                                Quiero mi acceso de por vida
-                            </a>
-                            <p className="text-[11.5px] text-white/55 text-center mt-3 leading-snug">
-                                Pago único, sin renovación. Acceso inmediato, por eso la{" "}
-                                <Link to="/terminos" className="underline underline-offset-2 hover:text-white">compra no es reembolsable</Link>.
-                            </p>
-
-                            <div className="mt-5 pt-5 border-t border-white/15">
-                                <p className="text-xs text-white/70 leading-relaxed">
-                                    Con <span className="font-bold text-[#F0D98C]">2 personas</span> que refieras
-                                    con este plan, ya recuperaste tu inversión.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </motion.div>
-        </div>
-      </section>
-
-      {/* --- AFILIADAS --- */}
-      <section id="afiliadas" className="py-32 bg-white textura-grano relative">
-        <div className="max-w-6xl mx-auto px-6">
-          <div className="text-center mb-16">
-            <span className="text-[#905361] font-bold tracking-widest uppercase text-sm">Plan de Afiliadas</span>
-            <h2 className="text-4xl font-bold text-[#1B3854] mt-2 mb-4">Recomienda y gana ingresos recurrentes</h2>
-            <p className="text-gray-500 text-lg max-w-2xl mx-auto">
-              Cada alumna que recomiendes y se inscriba al programa de formación te genera comisión cada vez que pague — mes tras mes, mientras siga activa.
-            </p>
-          </div>
-
-          {/* Tarifas de comisión */}
-          <div className={MOSTRAR_PLAN_MENSUAL ? "grid md:grid-cols-2 gap-6 mb-16 max-w-3xl mx-auto" : "grid gap-6 mb-16 max-w-sm mx-auto"}>
-            {[
-              ...(MOSTRAR_PLAN_MENSUAL ? [{ plan: "Mensual", price: "$50", pct: "40%", win: "$20 cada mes" }] : []),
-              { plan: "Pago único", price: "$457", pct: "80%", win: "$365.60 por venta" }
-            ].map((c, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
-                className="p-8 bg-[#F7F2EF] rounded-3xl border border-gray-100 text-center"
-              >
-                <p className="text-sm uppercase tracking-widest text-gray-500 font-bold">{c.plan}</p>
-                <p className="text-3xl font-bold text-[#1B3854] mt-2">{c.price}</p>
-                <p className="text-[#905361] text-sm mt-1">→ comisión {c.pct}</p>
-                <p className="mt-4 text-2xl font-bold text-[#1B3854]">{c.win}</p>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Frase destacada */}
-          <div className="bg-[#1B3854] text-white rounded-[2rem] p-10 md:p-14 mb-16 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-96 h-96 bg-[#905361] rounded-full mix-blend-screen filter blur-3xl opacity-20"></div>
-            <div className="relative z-10">
-              <Sparkles className="text-[#FDE5E5] mb-4" size={32} />
-              <h3 className="text-2xl md:text-3xl font-bold mb-3">Lo que hace especial esta comisión</h3>
-              <p className="text-gray-300 text-lg leading-relaxed max-w-3xl">
-                Tú refieres una vez y sigues ganando. Mientras la alumna que invitaste siga activa en el programa,
-                cada cobro que ella haga genera ingresos recurrentes para ti. No es un pago único — es un flujo.
+            <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-x-7 gap-y-5">
+              <a href="#planes" className={`${BOTON} px-9 py-4 text-lg`}>Quiero unirme hoy</a>
+              <p className="leading-tight">
+                <span className="font-display cifra text-[2rem] font-bold text-marino">{PRECIO}</span>
+                <span className="ml-2 text-marino/65">USD, un solo pago</span>
               </p>
             </div>
           </div>
 
-          {/* 4 niveles */}
-          <h3 className="text-2xl font-bold text-[#1B3854] text-center mb-2">Niveles de Partner</h3>
-          <p className="text-gray-500 text-center mb-10">Avanza dentro de la academia y desbloquea más beneficios.</p>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-16">
+          <div className="relative h-[118vw] max-h-[640px] lg:h-auto lg:max-h-none">
+            <img
+              src={oficina}
+              srcSet={`${oficinaChica} 720w, ${oficina} 1200w`}
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              alt="Darlis Franco en su oficina, con el cuadro de Arquitecta de tu Propio Éxito al fondo"
+              fetchPriority="high"
+              className="absolute inset-0 w-full h-full object-cover object-[50%_38%] lg:object-[50%_45%]"
+            />
+          </div>
+        </header>
+
+        {/* ── LO ESENCIAL ── */}
+        <section aria-label="Lo esencial" className="bg-marino text-white">
+          <dl className="max-w-[1240px] mx-auto px-6 py-8 grid grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-7">
             {[
-              { name: "Alumna", color: "#94a3b8", blurb: "En formación, aún sin vender." },
-              { name: "Partner activada", color: "#905361", blurb: "Recibe link, kit y comisión." },
-              { name: "Seller autorizada", color: "#1B3854", blurb: "Capacitación comercial + CRM." },
-              { name: "Closer interna", color: "#D4AF37", blurb: "High-ticket. Solo por invitación." }
-            ].map((lv, i) => (
-              <div key={i} className="p-6 bg-[#F7F2EF] rounded-2xl border border-gray-100">
-                <span className="inline-block px-3 py-1 rounded-full text-white text-xs font-bold mb-3" style={{ backgroundColor: lv.color }}>
-                  Nivel {i + 1}
-                </span>
-                <p className="font-bold text-[#1B3854] mb-1">{lv.name}</p>
-                <p className="text-xs text-gray-500">{lv.blurb}</p>
+              ["8 fases", "paso a paso, desde los cimientos"],
+              ["Clases en vivo", "y biblioteca a tu ritmo"],
+              ["Comunidad privada", "de Arquitectas"],
+              ["De por vida", "un solo pago, sin mensualidades"]
+            ].map(([titulo, detalle]) => (
+              <div key={titulo}>
+                <dt className="font-display text-xl lg:text-2xl font-bold text-rosa">{titulo}</dt>
+                <dd className="mt-1 text-[15px] text-white/75">{detalle}</dd>
               </div>
             ))}
-          </div>
+          </dl>
+        </section>
 
-          {/* CTA */}
-          <div className="text-center">
-            {user ? (
-              <Link
-                to="/afiliada/aplicar"
-                className="inline-block bg-[#905361] text-white px-10 py-4 rounded-xl font-bold text-lg hover:bg-[#5E2B35] shadow-lg transition-all"
-              >
-                Solicitar pasar a Partner
-              </Link>
-            ) : (
-              <a
-                href="#planes"
-                className="inline-block bg-[#905361] text-white px-10 py-4 rounded-xl font-bold text-lg hover:bg-[#5E2B35] shadow-lg transition-all"
-              >
-                Suscríbete primero para ser Partner
-              </a>
-            )}
-            <p className="text-xs text-gray-400 mt-3">Necesitas tener tu suscripción al día para aplicar.</p>
-          </div>
-        </div>
-      </section>
-
-      {/* --- SECCIÓN DE CONTACTO --- */}
-      <section id="contacto" className="py-24 bg-white textura-grano relative">
-        <div className="max-w-[1200px] mx-auto px-6">
-            <motion.div 
-                className="bg-[#1B3854] rounded-[3rem] p-10 md:p-16 overflow-hidden relative shadow-2xl"
-                initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeInUp}
-            >
-                <div className="absolute top-0 right-0 w-96 h-96 bg-[#905361] rounded-full mix-blend-screen filter blur-3xl opacity-20 transform translate-x-1/2 -translate-y-1/2"></div>
-                
-                <div className="flex flex-col lg:flex-row gap-12 relative z-10">
-                    
-                    {/* Columna Izquierda: Información */}
-                    <div className="lg:w-1/2 text-white space-y-8">
-                        <div>
-                            <span className="text-[#FDE5E5] font-bold tracking-widest uppercase text-sm">Hablemos</span>
-                            <h2 className="text-4xl font-bold mt-2 mb-4">¿Tienes dudas antes de empezar?</h2>
-                            <p className="text-gray-300 text-lg leading-relaxed">
-                                Estamos aquí para resolver cualquier pregunta sobre los cursos, los planes o la comunidad. No seas tímida.
-                            </p>
-                        </div>
-
-                        <div className="space-y-6">
-                            <div className="flex items-start gap-4">
-                                <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm">
-                                    <Mail className="text-[#FDE5E5]" size={24} />
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-lg">Escríbenos directamente</h4>
-                                    <p className="text-gray-300">soporte@arquitectadetupropioexito.com</p>
-                                </div>
-                            </div>
-                            
-                            <div className="flex items-start gap-4">
-                                <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm">
-                                    <Instagram className="text-[#FDE5E5]" size={24} />
-                                </div>
-                                <div>
-                                    <h4 className="font-bold text-lg">Síguenos</h4>
-                                    <p className="text-gray-300">@momsdigitales</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Columna Derecha: Formulario */}
-                    <div className="lg:w-1/2">
-                        <form onSubmit={handleContactSubmit} className="bg-white p-8 rounded-3xl shadow-lg space-y-5">
-                            <input type="checkbox" name="botcheck" className="hidden" style={{display: 'none'}} />
-
-                            <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-2 ml-1">Tu Nombre</label>
-                                <input 
-                                    type="text" 
-                                    name="name"
-                                    value={contactForm.name}
-                                    onChange={handleContactChange}
-                                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#905361] outline-none transition"
-                                    placeholder="María Pérez"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-2 ml-1">Correo Electrónico</label>
-                                <input 
-                                    type="email" 
-                                    name="email"
-                                    value={contactForm.email}
-                                    onChange={handleContactChange}
-                                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#905361] outline-none transition"
-                                    placeholder="hola@correo.com"
-                                    required
-                                />
-                            </div>
-                            <div>
-                                <label className="block text-sm font-bold text-gray-700 mb-2 ml-1">Mensaje</label>
-                                <textarea 
-                                    name="message"
-                                    value={contactForm.message}
-                                    onChange={handleContactChange}
-                                    rows="4"
-                                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-[#905361] outline-none transition resize-none"
-                                    placeholder="¿Cómo funcionan las mentorías?..."
-                                    required
-                                ></textarea>
-                            </div>
-                            <button 
-                                type="submit" 
-                                disabled={sendingContact}
-                                className="w-full py-4 bg-[#905361] text-white font-bold rounded-xl hover:bg-[#5E2B35] transition-all flex items-center justify-center gap-2 shadow-md hover:shadow-lg transform hover:-translate-y-1"
-                            >
-                                {sendingContact ? (
-                                    <Loader2 className="animate-spin" />
-                                ) : (
-                                    <>Enviar Mensaje <Send size={18} /></>
-                                )}
-                            </button>
-                        </form>
-                    </div>
-
-                </div>
-            </motion.div>
-        </div>
-      </section>
-
-      {/* FOOTER */}
-      <footer className="bg-[#1B3854] text-gray-400 py-12 text-center border-t border-gray-700">
-        <div className="max-w-4xl mx-auto px-6">
-            <h2 className="text-2xl font-bold text-white mb-6">MomsDigitales<span className="text-[#905361]">.</span></h2>
-            <div className="flex flex-wrap justify-center gap-x-8 gap-y-3 mb-8 text-sm font-medium">
-                <Link to="/terminos" className="hover:text-white transition">Términos del servicio</Link>
-                <Link to="/privacidad" className="hover:text-white transition">Privacidad</Link>
-                <Link to="/soporte" className="hover:text-white transition">Soporte</Link>
+        {/* ── VIDEO (solo si hay enlace) ── */}
+        {VIDEO_PRESENTACION && (
+          <section aria-label="Video de presentación" className="bg-ivory pt-16 md:pt-24 px-6">
+            <div className="max-w-[920px] mx-auto aspect-video rounded-2xl overflow-hidden bg-marino">
+              <iframe src={VIDEO_PRESENTACION} title="Darlis te cuenta cómo funciona Arquitecta" className="w-full h-full" loading="lazy" allow="fullscreen; picture-in-picture" allowFullScreen />
             </div>
-            <p>&copy; 2026 MomsDigitales. Todos los derechos reservados.</p>
-        </div>
-      </footer>
+          </section>
+        )}
 
-    </div>
+        {/* ── ¿TE SUENA ESTO? ── */}
+        <section className="bg-white lg:grid lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]">
+          <div className="relative h-[92vw] max-h-[560px] lg:h-auto lg:max-h-none">
+            <img
+              src={abrazo}
+              srcSet={`${abrazoChica} 760w, ${abrazo} 1300w`}
+              sizes="(min-width: 1024px) 45vw, 100vw"
+              alt="Darlis con su computador en brazos mientras una niña la abraza"
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover object-[38%_30%]"
+            />
+          </div>
+          <div className="px-6 py-16 lg:py-24 lg:pl-20 lg:pr-[max(1.5rem,calc((100vw-1240px)/2+1.5rem))]">
+            <h2 className="text-[2.2rem] md:text-[3rem] font-bold leading-[1.08]">¿Te suena esto?</h2>
+            <ul className="mt-8">
+              {DUDAS.map((d) => (
+                <li key={d} className="py-5 border-t border-marino/12 text-lg lg:text-xl leading-snug text-marino/85">{d}</li>
+              ))}
+            </ul>
+            <p className="pt-6 border-t border-marino/12 text-lg lg:text-xl font-semibold text-vino leading-snug">
+              Si dijiste que sí a una sola, este programa es para ti.
+            </p>
+          </div>
+        </section>
+
+        {/* ── QUIÉN TE ENSEÑA ── */}
+        <section className="relative bg-[#DDB4A7] lg:grid lg:grid-cols-[minmax(0,50fr)_minmax(0,50fr)]">
+          <div className="order-2 relative h-[100vw] max-h-[620px] lg:h-auto lg:max-h-none lg:min-h-[680px]">
+            <img
+              src={darlis}
+              srcSet={`${darlisChica} 760w, ${darlis} 1300w`}
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              alt="Darlis Franco sonriendo, con los brazos cruzados"
+              loading="lazy"
+              className="foto-fundida absolute inset-0 w-full h-full object-cover object-[50%_20%]"
+            />
+          </div>
+
+          <div className="relative z-10 flex flex-col justify-center px-6 pt-16 pb-10 lg:py-24 lg:pr-12 lg:pl-[max(1.5rem,calc((100vw-1240px)/2+1.5rem))]">
+            <h2 className="text-[2.6rem] md:text-[3.6rem] font-bold leading-[1.02] text-marino-profundo">Hola, soy Darlis</h2>
+            <p className="mt-6 font-display text-2xl md:text-[1.75rem] leading-snug text-vino-oscuro max-w-[26rem]">
+              “Aquí no creemos que todas deban empezar igual.”
+            </p>
+            <div className="mt-6 space-y-4 text-[1.06rem] leading-relaxed text-marino-profundo max-w-[33rem]">
+              <p>
+                Te ayudo a descubrir qué forma de monetización se adapta mejor a ti, a tus recursos, a tu personalidad,
+                a tu tiempo y a las metas que quieres alcanzar.
+              </p>
+              <p>
+                Soy experta en transformar ideas en infoproductos rentables. Conmigo aprenderás a editar en CapCut como
+                una pro y a estructurar tu negocio digital, con clases en vivo, guía práctica y comunidad.
+              </p>
+            </div>
+            <p className="mt-8 font-nota text-[2.6rem] leading-none text-vino-oscuro">Darlis Franco</p>
+
+            {/* El otro mentor */}
+            <div className="mt-12 pt-8 border-t border-vino-oscuro/25 flex items-center gap-5 max-w-[33rem]">
+              <img src={alexander} alt="Alexander Pastrana frente a sus pantallas de trabajo" loading="lazy" className="w-24 h-24 rounded-full object-cover object-[60%_25%] shrink-0" />
+              <div>
+                <p className="font-display text-xl font-bold text-marino-profundo">Y Alexander Pastrana</p>
+                <p className="mt-1 text-[15px] leading-relaxed text-marino-profundo">
+                  El cerebro técnico. Aprenderás a usar IA, diseñar en Canva, crear webs y automatizar tus ventas con n8n para ganar tiempo.
+                </p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <Testimonios />
+
+        {/* ── EL PROGRAMA ── */}
+        <ProgramaTorre fases={CURRICULUM} />
+
+        {/* ── QUÉ INCLUYE ── */}
+        <section className="bg-ivory py-20 md:py-28">
+          <div className="max-w-[1240px] mx-auto px-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <h2 className="text-[2.2rem] md:text-[3rem] font-bold leading-[1.08]">Todo lo que necesitas, en un solo lugar</h2>
+              <p className="mt-5 text-lg text-marino/70 leading-relaxed max-w-md">
+                Arquitecta no es solo contenido. Es un espacio de acompañamiento para dejar de sentirte confundida y avanzar con intención.
+              </p>
+            </div>
+            <ul className="mt-10 lg:mt-0">
+              {INCLUYE.map((item) => {
+                const Icono = item.icono;
+                return (
+                  <li key={item.titulo} className="flex gap-5 py-7 border-b border-marino/12 first:pt-0 last:border-b-0">
+                    <Icono size={28} strokeWidth={1.6} className="shrink-0 mt-1 text-vino" aria-hidden="true" />
+                    <div>
+                      <h3 className="text-xl md:text-2xl font-bold">{item.titulo}</h3>
+                      <p className="mt-1.5 text-marino/70 leading-relaxed max-w-lg">{item.texto}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+
+        {/* ── PARA QUIÉN ES ── */}
+        <section className="bg-white py-20 md:py-28">
+          <div className="max-w-[1240px] mx-auto px-6">
+            <h2 className="text-[2.2rem] md:text-[3rem] font-bold leading-[1.08]">¿Es para ti?</h2>
+            <div className="mt-10 grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-6">
+              <div className="bg-rosa rounded-[1.75rem] p-8 md:p-11">
+                <h3 className="text-2xl font-bold text-vino-oscuro">Es para ti si…</h3>
+                <ul className="mt-6 space-y-4">
+                  {ES_PARA_TI.map((t) => (
+                    <li key={t} className="flex gap-3.5 text-[1.06rem] leading-relaxed">
+                      <Check size={22} className="text-vino shrink-0 mt-0.5" aria-hidden="true" /> {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded-[1.75rem] border border-marino/15 p-8 md:p-11">
+                <h3 className="text-2xl font-bold text-marino/80">No es para ti si…</h3>
+                <ul className="mt-6 space-y-4">
+                  {NO_ES_PARA_TI.map((t) => (
+                    <li key={t} className="flex gap-3.5 text-[1.06rem] leading-relaxed text-marino/75">
+                      <X size={22} className="text-marino/45 shrink-0 mt-0.5" aria-hidden="true" /> {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ── PRECIO ── */}
+        <section id="planes" className="bg-arena py-20 md:py-28">
+          <div className="max-w-[1080px] mx-auto px-6">
+            <div className="text-center mb-12">
+              <h2 className="text-[2.4rem] md:text-[3.4rem] font-bold leading-[1.05]">Invierte en tu futuro</h2>
+              <p className="mt-4 text-lg text-marino/70">
+                {MOSTRAR_PLAN_MENSUAL ? "Elige el plan que mejor se adapte a tu ritmo." : "Un solo pago y el acceso es tuyo para siempre."}
+              </p>
+            </div>
+
+            {MOSTRAR_PLAN_MENSUAL && (
+              <div className="max-w-md mx-auto mb-10 p-9 bg-white rounded-[1.75rem]">
+                <h3 className="text-2xl font-bold">Mensual</h3>
+                <p className="mt-3 flex items-baseline gap-1">
+                  <span className="font-display cifra text-[3.4rem] font-bold leading-none">$50</span>
+                  <span className="text-marino/60">/mes</span>
+                </p>
+                <ul className="mt-7 space-y-3.5">
+                  {["Acceso completo a todos los cursos", "Comunidad privada de alumnas", "Clases en vivo y recursos descargables", "Cancela cuando quieras"].map((f) => (
+                    <li key={f} className="flex gap-3 text-marino/75"><Check size={19} className="text-vino shrink-0 mt-0.5" aria-hidden="true" /> {f}</li>
+                  ))}
+                </ul>
+                <button onClick={() => handleSubscribe(PLAN_IDS.MONTHLY)} disabled={loading} className="mt-8 w-full py-4 rounded-full font-semibold bg-rosa text-vino-oscuro hover:bg-vino hover:text-white transition-colors text-lg disabled:opacity-60">
+                  {loading ? <Loader2 className="animate-spin mx-auto" /> : "Elegir mensual"}
+                </button>
+                <p className="text-xs text-marino/65 text-center mt-3 leading-snug">
+                  Se renueva automáticamente cada mes. Cancelas cuando quieras.{" "}
+                  <Link to="/terminos" className="underline underline-offset-2 hover:text-vino">Compra no reembolsable</Link>.
+                </p>
+              </div>
+            )}
+
+            {/* Pago único: acceso de por vida + Partner */}
+            <div className="rounded-[2rem] overflow-hidden bg-marino text-white shadow-alta lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+              <div className="p-8 md:p-12">
+                <h3 className="text-[1.9rem] md:text-[2.5rem] font-bold leading-tight">
+                  Acceso de por vida <span className="block text-rosa">y conviértete en Partner</span>
+                </h3>
+                <p className="mt-4 text-white/80 text-lg leading-relaxed max-w-xl">
+                  Pagas una sola vez y el acceso es tuyo para siempre. Además quedas activada como afiliada desde el día
+                  uno, con tu propio link.
+                </p>
+                <ul className="mt-8 space-y-3.5">
+                  {OFERTA.map((f) => (
+                    <li key={f} className="flex gap-3 text-white/90">
+                      <Check size={21} className="text-[#F0D98C] shrink-0 mt-0.5" aria-hidden="true" /> {f}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="bg-marino-profundo p-8 md:p-12 flex flex-col justify-center text-center">
+                <p className="text-white/75">Inversión única</p>
+                <p className="mt-2">
+                  <span className="font-display cifra text-[5rem] font-bold leading-none">{PRECIO}</span>
+                  <span className="text-white/70 text-lg"> USD</span>
+                </p>
+                <p className="mt-2 text-white/75">Una sola vez. Sin mensualidades.</p>
+
+                <a
+                  href={BEACONS_LIFETIME_URL}
+                  className="brillo-hover block mt-8 py-4 px-4 sm:px-6 rounded-full font-bold bg-[#D4AF37] text-marino-profundo hover:bg-[#E3C25A] active:scale-[0.98] transition-all duration-300 text-base sm:text-lg"
+                >
+                  Quiero mi acceso de por vida
+                </a>
+                <p className="text-[13px] text-white/70 mt-4 leading-snug">
+                  El pago se hace en nuestra tienda de Beacons. La{" "}
+                  <Link to="/terminos" className="underline underline-offset-2 hover:text-white">compra no es reembolsable</Link>.
+                </p>
+                <p className="mt-6 pt-6 border-t border-white/15 text-[15px] text-white/80 leading-relaxed">
+                  Con <span className="font-bold text-[#F0D98C]">2 personas</span> que refieras con este plan, ya recuperaste tu inversión.
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-8 text-center text-sm text-marino/70 max-w-2xl mx-auto">
+              No garantizamos ingresos ni resultados económicos: dependen de tu trabajo, tu constancia y tu mercado.
+            </p>
+          </div>
+        </section>
+
+        {/* ── PREGUNTAS ── */}
+        <section id="preguntas" className="bg-ivory py-20 md:py-28">
+          <div className="max-w-[1240px] mx-auto px-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+            <h2 className="text-[2.2rem] md:text-[3rem] font-bold leading-[1.08]">Lo que más nos preguntan</h2>
+            <div className="mt-8 lg:mt-0">
+              {PREGUNTAS.map(({ q, a }) => (
+                <details key={q} className="group border-b border-marino/15">
+                  <summary className="flex items-center justify-between gap-6 py-5 cursor-pointer list-none [&::-webkit-details-marker]:hidden text-lg font-semibold hover:text-vino transition-colors">
+                    {q}
+                    <Plus size={22} className="shrink-0 text-vino transition-transform duration-300 group-open:rotate-45" aria-hidden="true" />
+                  </summary>
+                  <p className="pb-6 pr-10 text-marino/75 leading-relaxed">{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── AFILIADAS ── */}
+        <section id="afiliadas" className="bg-white py-20 md:py-28">
+          <div className="max-w-[1240px] mx-auto px-6">
+            <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16 lg:items-center">
+              <p className="font-display cifra text-[7rem] md:text-[10rem] font-bold leading-[0.85] text-vino">80%</p>
+              <div className="mt-8 lg:mt-0">
+                <h2 className="text-[2.2rem] md:text-[2.8rem] font-bold leading-[1.08]">Recomienda y gana</h2>
+                <p className="mt-4 text-lg text-marino/75 leading-relaxed max-w-xl">
+                  Al entrar recibes tu propio link. Por cada persona que se inscriba con él ganas el 80 % de su pago
+                  único: <strong className="text-marino">$365.60 USD por venta</strong>.
+                  {MOSTRAR_PLAN_MENSUAL && " Si elige el plan mensual, ganas $20 cada mes mientras siga activa."}
+                </p>
+                <div className="mt-7">
+                  {user ? (
+                    <Link to="/afiliada/aplicar" className={`${BOTON} px-8 py-3.5`}>Solicitar pasar a Partner</Link>
+                  ) : (
+                    <a href="#planes" className={`${BOTON} px-8 py-3.5`}>Quiero ser Partner</a>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <h3 className="mt-16 text-xl font-bold">Los niveles de Partner</h3>
+            <ol className="mt-5 grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-6">
+              {[
+                ["Alumna", "En formación, aún sin vender.", "#94a3b8"],
+                ["Partner activada", "Recibe link, kit y comisión.", "#905361"],
+                ["Seller autorizada", "Capacitación comercial y CRM.", "#1B3854"],
+                ["Closer interna", "High-ticket. Solo por invitación.", "#D4AF37"]
+              ].map(([nombre, detalle, color], i) => (
+                <li key={nombre}>
+                  <span aria-hidden="true" className="block h-1.5 rounded-full" style={{ backgroundColor: color }} />
+                  <p className="mt-4 font-semibold">{i + 1}. {nombre}</p>
+                  <p className="mt-0.5 text-[15px] text-marino/70">{detalle}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        {/* ── CIERRE ── */}
+        <section className="bg-rosa lg:grid lg:grid-cols-2">
+          <div className="order-2 relative h-[112vw] max-h-[680px] lg:h-auto lg:max-h-none lg:min-h-[720px]">
+            <img
+              src={sofa}
+              srcSet={`${sofaChica} 760w, ${sofa} 1280w`}
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              alt="Darlis sentada junto al sofá con una niña en brazos, trabajando en su tableta"
+              loading="lazy"
+              className="absolute inset-0 w-full h-full object-cover object-[45%_55%]"
+            />
+          </div>
+          <div className="flex flex-col justify-center px-6 py-16 lg:py-24 lg:pr-16 lg:pl-[max(1.5rem,calc((100vw-1240px)/2+1.5rem))]">
+            <h2 className="text-[2.2rem] md:text-[3.2rem] font-bold leading-[1.08] text-vino-oscuro">
+              Ellas ya encontraron su punto de partida.
+            </h2>
+            <p className="mt-5 font-nota text-[2.3rem] md:text-[2.8rem] leading-[1.15] text-vino">
+              Ahora quiero ayudarte a encontrar el tuyo.
+            </p>
+            <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-x-7 gap-y-5">
+              <a href="#planes" className={`${BOTON} px-9 py-4 text-lg`}>Quiero unirme hoy</a>
+              <p className="leading-tight">
+                <span className="font-display cifra text-[1.8rem] font-bold">{PRECIO}</span>
+                <span className="ml-2 text-marino/75">USD, un solo pago</span>
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── CONTACTO ── */}
+        <section id="contacto" className="bg-marino text-white py-20 md:py-28">
+          <div className="max-w-[1240px] mx-auto px-6 lg:grid lg:grid-cols-2 lg:gap-16">
+            <div>
+              <h2 className="text-[2.2rem] md:text-[3rem] font-bold leading-[1.08]">¿Tienes dudas antes de empezar?</h2>
+              <p className="mt-5 text-lg text-white/80 leading-relaxed max-w-md">
+                Estamos aquí para resolver cualquier pregunta sobre los cursos, el acceso o la comunidad. No seas tímida.
+              </p>
+              <ul className="mt-9 space-y-5">
+                <li className="flex items-start gap-4">
+                  <Mail className="text-rosa shrink-0 mt-0.5" size={24} aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold">Escríbenos directamente</p>
+                    <a href="mailto:soporte@arquitectadetupropioexito.com" className="text-white/80 hover:text-white break-all">soporte@arquitectadetupropioexito.com</a>
+                  </div>
+                </li>
+                <li className="flex items-start gap-4">
+                  <Instagram className="text-rosa shrink-0 mt-0.5" size={24} aria-hidden="true" />
+                  <div>
+                    <p className="font-semibold">Síguenos</p>
+                    <p className="text-white/80">@momsdigitales</p>
+                  </div>
+                </li>
+              </ul>
+            </div>
+
+            <form onSubmit={handleContactSubmit} className="mt-12 lg:mt-0 bg-white text-marino p-7 md:p-9 rounded-[1.75rem] space-y-5">
+              <input type="checkbox" name="botcheck" className="hidden" style={{ display: "none" }} tabIndex={-1} />
+              <div>
+                <label htmlFor="contacto-nombre" className="block font-semibold mb-2">Tu nombre</label>
+                <input
+                  id="contacto-nombre" type="text" name="name" autoComplete="name" required
+                  value={contactForm.name} onChange={handleContactChange} placeholder="María Pérez"
+                  className="w-full px-4 py-3 bg-ivory border border-marino/15 rounded-xl focus:ring-2 focus:ring-vino outline-none transition placeholder:text-marino/50"
+                />
+              </div>
+              <div>
+                <label htmlFor="contacto-correo" className="block font-semibold mb-2">Correo electrónico</label>
+                <input
+                  id="contacto-correo" type="email" name="email" autoComplete="email" required
+                  value={contactForm.email} onChange={handleContactChange} placeholder="hola@correo.com"
+                  className="w-full px-4 py-3 bg-ivory border border-marino/15 rounded-xl focus:ring-2 focus:ring-vino outline-none transition placeholder:text-marino/50"
+                />
+              </div>
+              <div>
+                <label htmlFor="contacto-mensaje" className="block font-semibold mb-2">Mensaje</label>
+                <textarea
+                  id="contacto-mensaje" name="message" rows="4" required
+                  value={contactForm.message} onChange={handleContactChange} placeholder="¿Cómo funcionan las mentorías?"
+                  className="w-full px-4 py-3 bg-ivory border border-marino/15 rounded-xl focus:ring-2 focus:ring-vino outline-none transition resize-none placeholder:text-marino/50"
+                />
+              </div>
+              <button type="submit" disabled={sendingContact} className={`${BOTON} w-full py-4 gap-2 disabled:opacity-60`}>
+                {sendingContact ? <Loader2 className="animate-spin" /> : <>Enviar mensaje <Send size={18} aria-hidden="true" /></>}
+              </button>
+            </form>
+          </div>
+        </section>
+
+        {/* ── PIE ── */}
+        <footer className="bg-marino-profundo text-white/70 pt-12 pb-28 md:pb-12 text-center">
+          <div className="max-w-4xl mx-auto px-6">
+            <p className="font-display text-2xl font-bold text-white mb-6">MomsDigitales<span className="text-[#C98A97]">.</span></p>
+            <div className="flex flex-wrap justify-center gap-x-8 gap-y-3 mb-8 text-sm font-medium">
+              <Link to="/terminos" className="hover:text-white transition-colors">Términos del servicio</Link>
+              <Link to="/privacidad" className="hover:text-white transition-colors">Privacidad</Link>
+              <Link to="/soporte" className="hover:text-white transition-colors">Soporte</Link>
+              <Link to="/agencia" className="hover:text-white transition-colors">Agencia BluePrint</Link>
+            </div>
+            <p className="text-sm">&copy; 2026 MomsDigitales. Todos los derechos reservados.</p>
+          </div>
+        </footer>
+
+      </div>
     </>
   );
 };

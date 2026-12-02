@@ -1,5 +1,5 @@
 /* Las fuentes van primero: CSS exige que los @import precedan al resto. */
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Outfit:wght@300;400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=La+Belle+Aurore&family=Playfair+Display:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Outfit:wght@300;400;500;600;700;800&display=swap');
 @import "tailwindcss";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -13,6 +13,9 @@
        Se evita Inter a propósito: está en tantos sitios que ya no distingue. */
     --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
     --font-sans: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+    /* Letra de lápiz: la firma y las notas al margen, como en el cuadro del logo. */
+    --font-nota: "La Belle Aurore", "Segoe Script", cursive;
 
     --color-marino: #1B3854;
     --color-marino-claro: #2A4D6E;
@@ -203,6 +206,34 @@
     background-size: 28px 28px, 28px 28px, 140px 140px, 140px 140px;
 }
 
+/* El mismo papel, en cianotipo: trazo claro sobre el azul de marca. */
+@utility reticula-cianotipo {
+    background-image:
+        linear-gradient(to right, rgb(253 229 229 / 0.035) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(253 229 229 / 0.035) 1px, transparent 1px),
+        linear-gradient(to right, rgb(253 229 229 / 0.065) 1px, transparent 1px),
+        linear-gradient(to bottom, rgb(253 229 229 / 0.065) 1px, transparent 1px);
+    background-size: 28px 28px, 28px 28px, 140px 140px, 140px 140px;
+}
+
+/* Cifras a la misma altura: las de Playfair suben y bajan (estilo antiguo) y en un
+   precio se leen peor. */
+@utility cifra {
+    font-variant-numeric: lining-nums tabular-nums;
+    font-feature-settings: "lnum", "tnum";
+}
+
+/* Retrato que se funde con el color de la sección: por arriba en celular,
+   por la izquierda en computador. */
+@utility foto-fundida {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%);
+    mask-image: linear-gradient(to bottom, transparent, #000 22%);
+    @media (width >= 64rem) {
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 30%);
+        mask-image: linear-gradient(to right, transparent, #000 30%);
+    }
+}
+
 /* La retícula se desvanece hacia los bordes para que no corte en seco. */
 @utility reticula-difuminada {
     -webkit-mask-image: radial-gradient(ellipse 85% 70% at 50% 45%, #000 35%, transparent 100%);
@@ -298,4 +329,8 @@
         animation-iteration-count: 1 !important;
         transition-duration: 0.01ms !important;
     }
+
+    /* Sin animación de entrada: con duraciones casi nulas y retardo, el navegador
+       a veces no repinta y el titular se quedaba oculto. */
+    .mascara-linea > span, .trazo-dibujado { animation: none !important; }
 }
