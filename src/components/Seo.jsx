@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 const SITE_URL = "https://arquitectadetupropioexito.com";
-const DEFAULT_IMAGE = `${SITE_URL}/social-preview.png`;
+const DEFAULT_IMAGE = `${SITE_URL}/compartir-arquitecta.jpg`;
 
 const upsertMeta = (selector, attributes) => {
   let element = document.head.querySelector(selector);

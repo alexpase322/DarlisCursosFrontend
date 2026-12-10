@@ -1,6 +1,6 @@
 import { SITE_URL } from "./components/Seo";
 
-const defaultImage = `${SITE_URL}/social-preview.png`;
+const defaultImage = `${SITE_URL}/compartir-arquitecta.jpg`;
 
 export const seoConfigs = {
   home: {
