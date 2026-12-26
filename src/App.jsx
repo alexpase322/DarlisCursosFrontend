@@ -49,6 +49,7 @@ import QuizEditor from './pages/admin/QuizEditor';
 import Leaderboard from './pages/affiliate/Leaderboard';
 import KpiDashboard from './pages/admin/KpiDashboard';
 import PaymentsPage from './pages/admin/PaymentsPage';
+import InstallmentReminderPage from './pages/admin/InstallmentReminderPage';
 import Webinar from './pages/Webinar';
 import WebinarLeadsPage from './pages/admin/WebinarLeadsPage';
 import PromosPage from './pages/admin/PromosPage';
@@ -132,6 +133,7 @@ function App() {
                     <Route path="/admin/ingresos" element={<RevenuePanel />} />
                     <Route path="/admin/kpis" element={<KpiDashboard />} />
                     <Route path="/admin/pagos" element={<PaymentsPage />} />
+                    <Route path="/admin/recordatorio-cuota" element={<InstallmentReminderPage />} />
                     <Route path="/admin/webinar-leads" element={<WebinarLeadsPage />} />
                     <Route path="/admin/promos" element={<PromosPage />} />
                     <Route path="/admin/testimonios" element={<TestimonialsAdmin />} />

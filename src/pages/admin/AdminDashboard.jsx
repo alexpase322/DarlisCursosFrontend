@@ -3,7 +3,7 @@ import axios from "../../api/axios";
 import { Link } from "react-router-dom";
 import { toast } from "react-hot-toast";
 // Importamos los iconos de Lucide
-import { Users, Mail, Plus, Trash2, Settings, X, Sparkles, ClipboardList, DollarSign, RefreshCw, CreditCard, TrendingUp, BarChart3, Landmark, ChevronLeft, ChevronRight } from "lucide-react";
+import { Users, Mail, Plus, Trash2, Settings, X, Sparkles, ClipboardList, DollarSign, RefreshCw, CreditCard, TrendingUp, BarChart3, Landmark, ChevronLeft, ChevronRight, BellRing } from "lucide-react";
 import PushNotificationsButton from "../../components/PushNotificationsButton";
 
 function AdminDashboard() {
@@ -254,6 +254,13 @@ function AdminDashboard() {
           <div>
             <p className="font-bold text-[#1B3854]">Suscripciones</p>
             <p className="text-xs text-gray-500">Estado de cada alumna</p>
+          </div>
+        </Link>
+        <Link to="/admin/recordatorio-cuota" className="bg-white border border-gray-100 rounded-2xl p-5 hover:shadow-md transition flex items-center gap-3">
+          <div className="p-3 rounded-xl bg-[#FDE5E5] text-[#905361]"><BellRing size={22} /></div>
+          <div>
+            <p className="font-bold text-[#1B3854]">Recordatorio de cuota</p>
+            <p className="text-xs text-gray-500">Avisar la segunda cuota</p>
           </div>
         </Link>
         <Link to="/admin/ingresos" className="bg-white border border-gray-100 rounded-2xl p-5 hover:shadow-md transition flex items-center gap-3">
